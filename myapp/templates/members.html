@@ -7,4 +7,5 @@
 <p>Welcome, {{ request.member }}. You are signed in.</p>
 <p>This page is visible to active PPG members only.</p>
 <p><a href="{% url 'ballot_list' %}">See ballots and vote</a></p>
+<p><a href="{% url 'unchecked_names' %}">See unchecked names by genus</a></p>
 {% endblock %}

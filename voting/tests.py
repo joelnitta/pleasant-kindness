@@ -393,7 +393,7 @@ class StaffTests(VotingTestCase):
             first_name='Man', last_name='Ager', user=self.manager
         )
         page = self.client.get(reverse('ballot_detail', args=[ballot.pk]))
-        self.assertNotContains(page, 'checked')
+        self.assertNotContains(page, ' checked')
         self.assertNotContains(page, 'Zephyrine')
 
         # Nor does the admin reveal anything when a deletion is refused.

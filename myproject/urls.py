@@ -8,5 +8,6 @@ urlpatterns = [
     path('accounts/', include('allauth.urls')),
     path('health/backup/', backup_health, name='backup_health'),
     path('', include('voting.urls')),
+    path('', include('curation.urls')),
     path('', include('myapp.urls')),
 ]

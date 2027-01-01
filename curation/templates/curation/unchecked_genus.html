@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}{{ genus_name }}: unchecked names — PPG Members Portal{% endblock %}
+
+{% block content %}
+<p><a href="{% url 'unchecked_names' %}">All unchecked names</a></p>
+<h1><i>{{ genus_name }}</i></h1>
+
+{% if is_accepted %}
+<p>{% if genus.family %}Family: {{ genus.family }}<br>{% endif %}
+  Curators: {{ genus.curators.all|join:", "|default:"no curator yet" }}</p>
+{% elif genus %}
+<p>PPG does not accept this genus name. It is a synonym of
+  <a href="{% url 'unchecked_genus' genus.name %}"><i>{{ genus }}</i></a>
+  (curators: {{ genus.curators.all|join:", "|default:"none yet" }}), but its
+  species may belong to several genera.</p>
+{% else %}
+<p>PPG does not accept this genus name.</p>
+{% endif %}
+
+{% if names %}
+<h2>{{ names|length }} unchecked name{{ names|length|pluralize }}</h2>
+<p>Each name opens in Rhakhis, where curators can log in and edit it. Names added
+  in the last {{ new_days }} days come first. After you edit a name, it can take
+  up to a week to disappear from here.</p>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Published in</th><th>Added</th></tr>
+    </thead>
+    <tbody>
+      {% for name in names %}
+      <tr>
+        <td><a href="{{ name.rhakhis_url }}" target="_blank" rel="noopener">{{ name.formatted }}</a> {{ name.authors }}</td>
+        <td>{{ name.published_in }}</td>
+        <td>{{ name.created|date:"j M Y" }}{% if name.is_new %} <strong>New</strong>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>This genus has no unchecked names.</p>
+{% endif %}
+
+{% if older_names %}
+<h2>Synonyms of this genus</h2>
+<p>These older genus names also have unchecked names. Some may belong here.</p>
+<ul>
+  {% for row in older_names %}
+  <li><a href="{% url 'unchecked_genus' row.genus_name %}"><i>{{ row.genus_name }}</i></a> ({{ row.total }})</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

@@ -136,6 +136,7 @@
     {% if user.is_authenticated %}
     <a href="{% url 'members' %}">Members</a>
     <a href="{% url 'ballot_list' %}">Ballots</a>
+    <a href="{% url 'unchecked_names' %}">Unchecked names</a>
     {% if user.is_staff %}
     <a href="{% url 'staff_dashboard' %}">Staff</a>
     <a href="{% url 'admin:index' %}">Admin</a>

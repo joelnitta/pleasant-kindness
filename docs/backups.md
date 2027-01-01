@@ -68,8 +68,8 @@ It prints the file name and a summary of the contents, without names or votes.
 In the same Railway project, create a second service from the same GitHub repo,
 and name it `backup`:
 
-1. **Settings → Deploy → Custom Start Command:**
-   `/app/.venv/bin/python manage.py backup_database`
+1. **Settings → Deploy → Custom Start Command:** `bash daily.sh`. This makes the
+   backup, then updates the unchecked names.
 2. **Settings → Deploy → Cron Schedule:** `0 18 * * *` (18:00 UTC, 3:00 in Japan)
 3. Leave the health check path empty, and don't give it a public address.
 4. **Variables:** refer to those of the Django service, so that there is only one
@@ -145,4 +145,6 @@ database on your own computer.
    before, but everyone has to log in again.
 6. Anything saved after the backup is lost. If a ballot was open, ask members who
    voted since then to vote again.
-7. Delete the old database and its volume once everything works.
+7. Run `/app/.venv/bin/python manage.py update_names` to fill in the unchecked
+   names, which are not in the backup because they are copies of public data.
+8. Delete the old database and its volume once everything works.
