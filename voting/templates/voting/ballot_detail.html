@@ -30,9 +30,11 @@
     <p><a href="{{ proposal.url }}" target="_blank" rel="noopener">Read the
         proposal and discussion on GitHub</a></p>
     {{ field.errors }}
-    {% for radio in field %}
-    <label class="choice">{{ radio.tag }} {{ radio.choice_label }}</label>
-    {% endfor %}
+    <div class="choices">
+      {% for radio in field %}
+      <label class="choice">{{ radio.tag }} {{ radio.choice_label }}</label>
+      {% endfor %}
+    </div>
   </fieldset>
   {% endfor %}
   <button type="submit">{{ form.has_voted|yesno:"Change my vote,Submit my vote" }}</button>

@@ -1,188 +1,61 @@
-{% load account %}<!DOCTYPE html>
+{% load account static %}<!DOCTYPE html>
 <html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}PPG Members Portal{% endblock %}</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: sans-serif;
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 0 20px 40px;
-      line-height: 1.6;
-      color: #333;
-    }
-
-    nav {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 24px;
-      padding: 16px 0;
-      border-bottom: 2px solid #2a6496;
-      margin-bottom: 32px;
-    }
-
-    nav .site-title {
-      font-weight: bold;
-      font-size: 1.1em;
-      color: #2a6496;
-      text-decoration: none;
-      margin-right: auto;
-    }
-
-    nav a {
-      color: #2a6496;
-      text-decoration: none;
-      font-size: 0.95em;
-    }
-
-    nav form {
-      margin: 0;
-    }
-
-    nav button {
-      white-space: nowrap;
-      background: none;
-      border: none;
-      color: #2a6496;
-      cursor: pointer;
-      font-size: 0.95em;
-      padding: 0;
-      text-decoration: underline;
-    }
-
-    nav a:hover {
-      text-decoration: underline;
-    }
-
-    a {
-      color: #2a6496;
-    }
-
-    fieldset {
-      border: 1px solid #ccc;
-      margin: 0 0 20px;
-      padding: 12px 16px;
-    }
-
-    legend {
-      font-weight: bold;
-      padding: 0 6px;
-    }
-
-    .choice {
-      display: inline-block;
-      margin-right: 24px;
-      padding: 6px 0;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    table {
-      border-collapse: collapse;
-      width: 100%;
-    }
-
-    th,
-    td {
-      border-bottom: 1px solid #ddd;
-      padding: 8px;
-      text-align: left;
-      vertical-align: top;
-    }
-
-    th button {
-      background: none;
-      border: none;
-      color: #2a6496;
-      cursor: pointer;
-      font: inherit;
-      padding: 0;
-      text-align: left;
-      white-space: nowrap;
-    }
-
-    th button:hover {
-      text-decoration: underline;
-    }
-
-    th button::after {
-      content: " \2195";
-    }
-
-    th[aria-sort="ascending"] button::after {
-      content: " \2191";
-    }
-
-    th[aria-sort="descending"] button::after {
-      content: " \2193";
-    }
-
-    textarea {
-      font: inherit;
-      width: 100%;
-    }
-
-    .errorlist {
-      color: #a12622;
-    }
-
-    .message {
-      background: #e8f1f8;
-      border-left: 4px solid #2a6496;
-      padding: 10px 14px;
-    }
-
-    .message.error {
-      background: #fbeaea;
-      border-color: #a12622;
-    }
-
-    hr {
-      border: none;
-      border-top: 1px solid #ddd;
-      margin: 24px 0;
-    }
-  </style>
+  <link rel="stylesheet" href="{% static 'myapp/site.css' %}">
 </head>
 
 <body>
-  <nav>
-    <a class="site-title" href="{% url 'index' %}">PPG Members Portal</a>
-    <a href="{% url 'index' %}">Home</a>
-    <a href="{% url 'about' %}">About</a>
-    {% if user.is_authenticated %}
-    <a href="{% url 'members' %}">Members</a>
-    <a href="{% url 'ballot_list' %}">Ballots</a>
-    <a href="{% url 'unchecked_names' %}">Unchecked names</a>
-    {% if user.is_staff %}
-    <a href="{% url 'staff_dashboard' %}">Staff</a>
-    <a href="{% url 'admin:index' %}">Admin</a>
-    {% endif %}
-    <span title="Signed in">{% user_display user %}</span>
-    <form method="post" action="{% url 'account_logout' %}">
-      {% csrf_token %}
-      <button type="submit">Log out</button>
-    </form>
-    {% else %}
-    <a href="{% url 'account_login' %}">Log in</a>
-    {% endif %}
-  </nav>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="site-title" href="{% url 'index' %}">PPG Members</a>
+      {% if user.is_authenticated %}
+      <nav class="nav" aria-label="Main">
+        <a href="{% url 'index' %}"{% if section == "home" %} class="on" aria-current="page"{% endif %}>Home</a>
+        <a href="{% url 'ballot_list' %}"{% if section == "voting" %} class="on" aria-current="true"{% endif %}>Voting</a>
+        <a href="{% url 'my_genera' %}"{% if section == "curation" %} class="on" aria-current="true"{% endif %}>Curation</a>
+        {% if user.is_staff %}
+        <a href="{% url 'staff_dashboard' %}"{% if section == "staff" %} class="on" aria-current="true"{% endif %}>Staff</a>
+        {% endif %}
+      </nav>
+      <details class="account">
+        <summary>{% user_display user %}</summary>
+        <div>
+          {% if user.member.is_active %}
+          <span class="muted">ORCID iD<br>{{ user.member.orcid|default:"Not added yet" }}</span>
+          <a href="{% url 'my_genera' %}#orcid">{% if user.member.orcid %}Change{% else %}Add{% endif %} ORCID iD</a>
+          {% endif %}
+          <a href="{% url 'account_change_password' %}">Change password</a>
+          <form method="post" action="{% url 'account_logout' %}">
+            {% csrf_token %}
+            <button class="link" type="submit">Log out</button>
+          </form>
+        </div>
+      </details>
+      {% else %}
+      <a class="log-in" href="{% url 'account_login' %}">Log in</a>
+      {% endif %}
+    </div>
+  </header>
 
-  {% for message in messages %}
-  <p class="message {{ message.tags }}" role="status">{{ message }}</p>
-  {% endfor %}
+  <main class="wrap">
+    {% for message in messages %}
+    <p class="message {{ message.tags }}" role="status">{{ message }}</p>
+    {% endfor %}
 
-  {% block content %}{% endblock %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <a href="{% url 'about' %}">About</a>
+      <a href="https://pteridogroup.github.io/">PPG public website</a>
+      <a href="https://pteridogroup.github.io/curators.html">Curator's Guide</a>
+    </div>
+  </footer>
 </body>
 
 </html>

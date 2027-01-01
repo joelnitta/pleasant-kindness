@@ -67,11 +67,11 @@ What this does:
 
 1. Open `http://127.0.0.1:8000/admin/`
 2. Log in with your superuser credentials
-3. Open `http://127.0.0.1:8000/members/` (works only if your account is linked
+3. Open `http://127.0.0.1:8000/ballots/` (works only if your account is linked
    to a member; you can link it under Members in the admin)
 4. Open `http://127.0.0.1:8000/staff/` (should work for superuser/staff)
-5. Click `Log out` in nav
-6. Re-open `http://127.0.0.1:8000/members/`
+5. Select your name in the menu, then `Log out`
+6. Re-open `http://127.0.0.1:8000/ballots/`
 
 Expected result: redirected to login page.
 

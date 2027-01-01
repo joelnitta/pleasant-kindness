@@ -272,6 +272,29 @@ class VoteTests(VotingTestCase):
             self.client.get(reverse('ballot_list')), 'PPG Ballot 29'
         )
 
+    def test_home_shows_what_to_do(self):
+        self.at(JANUARY)
+        self.assertContains(self.client.get('/'), 'opens on 1 February 2027')
+        self.at(FEBRUARY)
+        self.assertContains(self.client.get('/'), "You haven't voted yet")
+        self.vote(self.ballot, self.make_member('moss'), 'yes', 'yes')
+        self.assertContains(self.client.get('/'), "You haven't voted yet")
+        self.vote(self.ballot, self.member, 'yes', 'no')
+        self.assertContains(self.client.get('/'), 'You have voted')
+        self.at(MARCH)
+        page = self.client.get('/')
+        self.assertContains(page, 'No ballot is open')
+        self.assertNotContains(page, 'Count votes')
+        self.assertNotContains(page, 'Latest result')
+        services.finalize(self.ballot)
+        self.assertContains(self.client.get('/'), '2 proposals, 1 passed')
+
+    def test_home_reminds_managers_to_count(self):
+        self.at(MARCH)
+        manager = get_user_model().objects.create_superuser('manager')
+        self.client.force_login(manager)
+        self.assertContains(self.client.get('/'), 'Count votes')
+
     def test_database_allows_one_vote_per_member(self):
         self.at(FEBRUARY)
         self.vote(self.ballot, self.member, 'yes', 'yes')

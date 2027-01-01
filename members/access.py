@@ -14,7 +14,7 @@ def get_active_member(user):
 
 
 def display_name(user):
-    member = Member.objects.filter(user=user).first()
+    member = getattr(user, 'member', None)
     return str(member) if member else user.email or user.get_username()
 
 

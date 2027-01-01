@@ -44,7 +44,7 @@
 </div>
 {% endif %}
 
-{% if request.member.orcid %}<h2>Change your ORCID iD</h2>{% endif %}
+<h2 id="orcid">{% if request.member.orcid %}Change your{% else %}Your{% endif %} ORCID iD</h2>
 <form method="post">
   {% csrf_token %}
   {{ form.as_p }}

@@ -101,22 +101,39 @@ class PageAccessTests(TestCase):
                     self.client.get(reverse(name)).status_code, 200
                 )
 
-    def test_members_page_requires_login(self):
-        url = reverse('members')
-        self.assertRedirects(
-            self.client.get(url), f"{reverse('account_login')}?next={url}"
-        )
+    def test_home_depends_on_the_visitor(self):
+        url = reverse('index')
+        self.assertContains(self.client.get(url), 'Create an account')
         self.client.force_login(self.user)
-        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertContains(self.client.get(url), 'not linked to an active')
 
         member = Member.objects.create(
             first_name='Fern', last_name='Frond', user=self.user
         )
-        self.assertContains(self.client.get(url), 'Fern Frond')
+        response = self.client.get(url)
+        self.assertContains(response, 'Welcome, Fern')
+        self.assertContains(response, 'Fern Frond')
+        self.assertContains(response, 'aria-current', count=1)
+        self.assertNotContains(response, reverse('staff_dashboard'))
 
         member.is_active = False
         member.save()
-        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertContains(self.client.get(url), 'not linked to an active')
+
+    def test_old_members_page_leads_home(self):
+        self.assertRedirects(self.client.get(reverse('members')), '/')
+
+    def test_change_password(self):
+        self.client.force_login(self.user)
+        url = reverse('account_change_password')
+        self.assertContains(self.client.get(url), 'PPG Members Portal')
+        new = 'another-long-passphrase'
+        response = self.client.post(url, {
+            'oldpassword': PASSWORD, 'password1': new, 'password2': new,
+        })
+        self.assertRedirects(response, '/')
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(new))
 
     def test_admin_logout_works(self):
         self.client.force_login(self.staff)
@@ -187,7 +204,7 @@ class SignupTests(TestCase):
         self.assertTrue(self.log_in('fern@example.org'))
         self.member.refresh_from_db()
         self.assertEqual(self.member.user, get_user_model().objects.get())
-        self.assertContains(self.client.get(reverse('members')), 'Fern Frond')
+        self.assertContains(self.client.get('/'), 'Fern Frond')
 
     def test_member_cannot_open_a_second_account(self):
         self.sign_up('fern@example.org')

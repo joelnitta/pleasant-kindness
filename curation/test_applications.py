@@ -124,6 +124,12 @@ class ApplicationTests(CurationTestCase):
         self.assertEqual(
             len(self.client.get(STAFF_URL).context['done']), 1)
 
+    def test_home_reminds_reviewers_only(self):
+        self.send()
+        self.assertNotContains(self.client.get('/'), 'waiting for review')
+        self.client.force_login(self.reviewer)
+        self.assertContains(self.client.get('/'), '1 is waiting for review')
+
     def test_undo(self):
         self.send()
         self.decide('approved')
