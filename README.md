@@ -90,6 +90,9 @@ You see a preview before anything is saved. Importing never removes people or
 addresses, and never replaces the ORCID iD, institution or country of members who
 have edited their own details under **Settings**. To end someone's access, untick **active** for them in the admin.
 
+When a member changes their email address, everyone with permission to change
+members gets an email, so that the ourppg Google Group can be updated too.
+
 Member data is personal data: never commit it to git.
 
 ## Voting
