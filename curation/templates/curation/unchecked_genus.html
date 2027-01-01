@@ -18,7 +18,7 @@
 {% endif %}
 
 {% if genus %}
-<h2>Who can edit <i>{{ genus }}</i></h2>
+<h2>Curators of <i>{{ genus }}</i></h2>
 <ul>
   {% for level in levels %}
   <li>{{ level.curators|join:"; " }} (curator{{ level.curators|length|pluralize }} of the {{ level.rank }}{% if level.rank != "genus" %} {{ level.name }}{% endif %})</li>
@@ -26,6 +26,7 @@
   <li>No curator yet</li>
   {% endfor %}
 </ul>
+<p>PPG administrators can also edit this genus.</p>
 {% endif %}
 
 {% if names %}

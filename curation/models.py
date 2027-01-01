@@ -22,6 +22,10 @@ class Curator(models.Model):
 
     name = models.CharField(max_length=300)
     orcid = models.CharField(max_length=19, unique=True)
+    is_administrator = models.BooleanField(
+        default=False,
+        help_text='Can edit a whole class or more. Not listed as a curator.',
+    )
 
     class Meta:
         ordering = ['name']

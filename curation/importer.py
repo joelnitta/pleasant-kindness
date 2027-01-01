@@ -23,6 +23,12 @@ NAME_COLUMNS = {
 MIN_NAMES = 50_000
 # Likewise, PPG has about 85 curators.
 MIN_CURATORS = 30
+# The PPG data starts at class, but some people are assigned a phylum. WFO IDs of
+# each phylum and its only class: Lycopodiophyta and Polypodiophyta.
+CLASS_OF_PHYLUM = {
+    'wfo-4100003337': 'wfo-4100003338',
+    'wfo-4100004643': 'wfo-4100003341',
+}
 
 
 class UpdateError(Exception):
@@ -143,8 +149,8 @@ def update_curators():
     """Replace the curators with those in Rhakhis. Returns their number."""
     # Rhakhis covers all plants. Keep only people who can edit PPG genera.
     ppg = {
-        wfo_id for genus in Genus.objects.all()
-        for wfo_id, _, _ in genus.lineage
+        wfo_id: rank for genus in Genus.objects.all()
+        for wfo_id, rank, _ in genus.lineage
     }
     if not ppg:
         raise UpdateError('There are no genera yet. Run "update_names" first.')
@@ -152,17 +158,21 @@ def update_curators():
         editors = fetch_curators()
     except RhakhisError as error:
         raise UpdateError(error) from error
-    curators = {
-        orcid: (name, taxa & ppg) for name, orcid, taxa in editors
-        if orcid and taxa & ppg
-    }
+    curators = {}
+    for name, orcid, taxa in editors:
+        taxa = {CLASS_OF_PHYLUM.get(wfo_id, wfo_id) for wfo_id in taxa}
+        if orcid and taxa & set(ppg):
+            curators[orcid] = (name, taxa & set(ppg))
     if len(curators) < MIN_CURATORS:
         raise UpdateError(f'Only {len(curators)} curators were found.')
 
     with transaction.atomic():
         Curator.objects.all().delete()
         for orcid, (name, taxa) in curators.items():
-            curator = Curator.objects.create(name=name or orcid, orcid=orcid)
+            curator = Curator.objects.create(
+                name=name or orcid, orcid=orcid,
+                is_administrator=any(ppg[t] == 'class' for t in taxa),
+            )
             CuratedTaxon.objects.bulk_create(
                 CuratedTaxon(curator=curator, wfo_id=wfo_id) for wfo_id in taxa
             )

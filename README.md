@@ -138,8 +138,12 @@ python manage.py update_curators  # curators, from Rhakhis
 If a download fails or looks wrong, the command stops and the old data stays.
 
 The overview shows the curators closest to each genus: those of the genus itself
-or, if there are none, of its family and so on up to its order. Curators of a
-whole class are shown only on the page of each genus.
+or, if there are none, of its family and so on up to its order. The page of
+each genus lists all its curators.
+
+People who can edit a whole class or phylum in Rhakhis are PPG administrators.
+They are never listed as curators, even if they are also assigned something
+smaller, but **My genera** shows them everything they can edit.
 
 ## Beginner Local Login Test
 
