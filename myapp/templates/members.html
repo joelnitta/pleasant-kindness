@@ -6,4 +6,5 @@
 <h1>Members Area</h1>
 <p>Welcome, {{ request.member }}. You are signed in.</p>
 <p>This page is visible to active PPG members only.</p>
+<p><a href="{% url 'ballot_list' %}">See ballots and vote</a></p>
 {% endblock %}

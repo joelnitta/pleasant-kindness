@@ -49,6 +49,7 @@ CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(CSRF_TRUSTED_ORIGINS))
 INSTALLED_APPS = [
     'myapp',
     'members',
+    'voting',
     'django.contrib.admin',
     'django.contrib.contenttypes',
     'django.contrib.auth',

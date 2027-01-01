@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Manage {{ ballot }} — PPG Members Portal{% endblock %}
+
+{% block content %}
+<h1>Manage {{ ballot }}</h1>
+
+{% if ballot.is_draft %}
+<p><strong>Draft.</strong> Members cannot see this yet.</p>
+<h2>Proposals</h2>
+<ul>
+  {% for proposal in ballot.proposals.all %}
+  <li><a href="{{ proposal.url }}">{{ proposal }}</a></li>
+  {% endfor %}
+</ul>
+
+<h2>Edit</h2>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save draft</button>
+</form>
+
+<h2>Publish</h2>
+<p>Members will see the ballot straight away, and can vote from
+  {{ ballot.opens_at|date:"j F Y" }} until {{ ballot.deadline }}. Save any
+  edits first.</p>
+<form method="post" action="{% url 'ballot_action' ballot.pk 'publish' %}">
+  {% csrf_token %}<button type="submit">Publish</button>
+</form>
+
+{% else %}
+<p>Voting period: {{ ballot.voting_period }}.
+  <a href="{% url 'ballot_detail' ballot.pk %}">See it as a member</a></p>
+
+{% if ballot.is_finalized %}
+<h2>Result</h2>
+{% include "voting/_results.html" %}
+<h2>Email to members</h2>
+<textarea readonly rows="16" aria-label="Result email">{{ result_email }}</textarea>
+<h2>Comments for GitHub</h2>
+{% for proposal, comment in comments %}
+<p><a href="{{ proposal.url }}">{{ proposal }}</a></p>
+<textarea readonly rows="4" aria-label="Comment for proposal {{ proposal.issue_number }}">{{ comment }}</textarea>
+{% endfor %}
+
+{% else %}
+<p><strong>{{ voters }} member{{ voters|pluralize }} {{ voters|pluralize:"has,have" }} voted.</strong>
+  {% if ballot.is_closed %}Voting has ended.{% else %}Voting ends on {{ ballot.deadline }}.{% endif %}</p>
+
+{% if ballot.is_closed %}
+<h2>Finalize</h2>
+<p>This counts the votes and shows the result to members. It cannot be
+  undone.</p>
+<form method="post" action="{% url 'ballot_action' ballot.pk 'finalize' %}">
+  {% csrf_token %}<button type="submit">Count votes and show the result</button>
+</form>
+{% else %}
+<h2>Announcement email</h2>
+<textarea readonly rows="20" aria-label="Announcement email">{{ announcement }}</textarea>
+{% endif %}
+
+{% if not voters %}
+<h2>Withdraw</h2>
+<p>Turn this back into a draft. Possible only while nobody has voted.</p>
+<form method="post" action="{% url 'ballot_action' ballot.pk 'unpublish' %}">
+  {% csrf_token %}<button type="submit">Turn back into a draft</button>
+</form>
+{% endif %}
+
+{% if ballot.is_test and ballot.is_open %}
+<h2>Close early</h2>
+<form method="post" action="{% url 'ballot_action' ballot.pk 'close' %}">
+  {% csrf_token %}<button type="submit">Close the test ballot now</button>
+</form>
+{% endif %}
+{% endif %}
+{% endif %}
+
+{% if ballot.is_draft or ballot.is_test %}
+<h2>Delete</h2>
+<form method="post" action="{% url 'ballot_action' ballot.pk 'delete' %}">
+  {% csrf_token %}
+  <label><input type="checkbox" required> Yes, delete this
+    {{ ballot.is_test|yesno:"test ballot and its votes,draft" }}</label>
+  <button type="submit">Delete</button>
+</form>
+{% endif %}
+
+<p><a href="{% url 'manage_ballots' %}">All ballots</a></p>
+{% endblock %}

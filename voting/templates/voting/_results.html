@@ -1,0 +1,21 @@
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Proposal</th><th>Yes</th><th>No</th><th>Abstain</th><th>Result</th></tr>
+    </thead>
+    <tbody>
+      {% for proposal in ballot.proposals.all %}
+      <tr>
+        <td><a href="{{ proposal.url }}">{{ proposal }}</a></td>
+        <td>{{ proposal.yes }} ({{ proposal.yes_percent }}%)</td>
+        <td>{{ proposal.no }} ({{ proposal.no_percent }}%)</td>
+        <td>{{ proposal.abstain }}</td>
+        <td><strong>{{ proposal.passes|yesno:"Passes,Does not pass" }}</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p>{{ ballot.voters }} member{{ ballot.voters|pluralize }} voted. A proposal
+  passes with at least 2/3 of the Yes and No votes. Abstentions are not
+  counted.</p>

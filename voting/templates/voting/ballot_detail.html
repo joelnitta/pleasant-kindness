@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}{{ ballot }} — PPG Members Portal{% endblock %}
+
+{% block content %}
+<h1>{{ ballot }}</h1>
+
+{% if ballot.is_test %}
+<p><strong>This is a test. The proposals are made up and the result does not
+    count.</strong></p>
+{% endif %}
+
+{% if ballot.is_finalized %}
+<p>Voting period: {{ ballot.voting_period }}</p>
+{% include "voting/_results.html" %}
+
+{% elif ballot.is_open %}
+<p>Vote by <strong>{{ ballot.deadline }}</strong>. You can change your vote
+  until then.</p>
+{% if form.has_voted %}
+<p>You have voted. Your current choices are selected below.</p>
+{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+  {% for proposal, field in form.questions %}
+  <fieldset>
+    <legend>{{ proposal }}</legend>
+    <p><a href="{{ proposal.url }}" target="_blank" rel="noopener">Read the
+        proposal and discussion on GitHub</a></p>
+    {{ field.errors }}
+    {% for radio in field %}
+    <label class="choice">{{ radio.tag }} {{ radio.choice_label }}</label>
+    {% endfor %}
+  </fieldset>
+  {% endfor %}
+  <button type="submit">{{ form.has_voted|yesno:"Change my vote,Submit my vote" }}</button>
+</form>
+
+<h2>Who can see my vote?</h2>
+<p>
+  Your vote is stored with your member record so that you can change it. No
+  page on this site shows how anyone voted, and that includes staff pages.
+  Someone with direct access to the database could still look it up.
+</p>
+
+{% else %}
+{% if ballot.is_upcoming %}
+<p>Voting opens on {{ ballot.opens_at|date:"j F Y" }} (UTC) and ends on
+  {{ ballot.deadline }}.</p>
+{% else %}
+<p>Voting has ended. The result will appear here once it has been counted.</p>
+{% endif %}
+<ul>
+  {% for proposal in ballot.proposals.all %}
+  <li><a href="{{ proposal.url }}">{{ proposal }}</a></li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<p><a href="{% url 'ballot_list' %}">All ballots</a></p>
+{% endblock %}
