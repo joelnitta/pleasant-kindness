@@ -38,9 +38,10 @@ pip install -r requirements.txt
 
 ## 4. Initialize database tables
 
-Use this once on a new local setup:
+Use this once on a new local setup, and again after updating the project:
 
 ```bash
+export DEBUG=1
 python manage.py migrate
 python manage.py createsuperuser
 ```
@@ -89,6 +90,7 @@ If you want local behavior closer to production, set env vars before running
 server:
 
 ```bash
+export DEBUG=1
 export PGDATABASE="your_db"
 export PGUSER="your_user"
 export PGPASSWORD="your_password"
@@ -102,6 +104,8 @@ Note: do not use `./serve.sh` for this mode because it clears Postgres vars.
 
 ## 9. Troubleshooting
 
+- Error: `Set the SECRET_KEY environment variable ...`
+  - Fix: run `export DEBUG=1` first, or use `./serve.sh`
 - Error: `ModuleNotFoundError: No module named 'django'`
   - Fix: activate venv and run `pip install -r requirements.txt`
 - Error: `could not connect to server` (Postgres mode)

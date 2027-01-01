@@ -1,16 +1,32 @@
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
-SECRET_KEY = 'django-insecure-dev-key-change-in-production'
-DEBUG = True
-ALLOWED_HOSTS = ['*']
 
 
 def _split_env_list(name):
     raw_value = os.environ.get(name, '')
     return [item.strip() for item in raw_value.split(',') if item.strip()]
 
+
+# Production-safe unless DEBUG is explicitly turned on (serve.sh does this).
+DEBUG = os.environ.get('DEBUG', '').strip().lower() in {'1', 'true', 'yes', 'on'}
+
+INSECURE_KEY_PREFIX = 'django-insecure-'
+SECRET_KEY = os.environ.get('SECRET_KEY', '').strip()
+if DEBUG:
+    SECRET_KEY = SECRET_KEY or f'{INSECURE_KEY_PREFIX}local-development-only'
+elif not SECRET_KEY or SECRET_KEY.startswith(INSECURE_KEY_PREFIX):
+    raise ImproperlyConfigured(
+        'Set the SECRET_KEY environment variable to a private random value. '
+        'For local development, set DEBUG=1 instead (./serve.sh does this).'
+    )
+
+ALLOWED_HOSTS = _split_env_list('ALLOWED_HOSTS')
+if DEBUG:
+    ALLOWED_HOSTS += ['localhost', '127.0.0.1', '[::1]']
 
 CSRF_TRUSTED_ORIGINS = _split_env_list('CSRF_TRUSTED_ORIGINS')
 
@@ -22,6 +38,11 @@ if railway_public_domain:
     ):
         railway_origin = f'https://{railway_origin}'
     CSRF_TRUSTED_ORIGINS.append(railway_origin)
+    # Railway's health checks send this Host header.
+    ALLOWED_HOSTS += [
+        railway_origin.split('://', 1)[1].rstrip('/'),
+        'healthcheck.railway.app',
+    ]
 
 CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(CSRF_TRUSTED_ORIGINS))
 
@@ -40,6 +61,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -94,6 +116,39 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+if not DEBUG:
+    STORAGES = {
+        'default': {
+            'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        },
+        'staticfiles': {
+            'BACKEND': (
+                'whitenoise.storage.CompressedManifestStaticFilesStorage'
+            ),
+        },
+    }
+
+    # The host terminates HTTPS and passes the original scheme in this header.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r'^health/$']
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # One hour; raise it once the production domain is settled.
+    SECURE_HSTS_SECONDS = 3600
+    # Subdomain and preload HSTS are deliberately off while the domain is
+    # undecided.
+    SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W021']
+
+# Without this, Django does not print error details when DEBUG is off.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'root': {'handlers': ['console'], 'level': 'WARNING'},
+}
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 LOGIN_URL = 'account_login'
