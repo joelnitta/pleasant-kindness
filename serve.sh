@@ -3,6 +3,9 @@ set -e
 
 cd "$(dirname "$0")"
 
+# Development mode: local secret key, debug pages, no HTTPS redirect
+export DEBUG=1
+
 # Use SQLite locally so no Postgres connection is needed
 export PGDATABASE=""
 export PGUSER=""

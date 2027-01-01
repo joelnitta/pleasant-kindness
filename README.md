@@ -24,11 +24,24 @@ This project now includes a Django built-in login system with:
 Run these commands once after installing dependencies:
 
 ```bash
+export DEBUG=1
 python manage.py migrate
 python manage.py createsuperuser
 ```
 
 This creates the auth tables and an admin account.
+
+`DEBUG=1` selects development settings. Without it the app uses production
+settings and refuses to start unless `SECRET_KEY` is set. `./serve.sh` sets it
+for you, but any `python manage.py ...` command you run yourself needs it.
+
+## Tests
+
+```bash
+DEBUG=1 python manage.py test
+```
+
+GitHub Actions runs the tests on every pull request.
 
 ## Local Preview
 
@@ -108,9 +121,29 @@ For a full beginner guide with troubleshooting, see
 
 1. Push this repo to GitHub
 2. Connect it to Railway
-3. Railway will automatically deploy!
+3. Set the variables below
+4. Railway will automatically deploy!
 
 The app will be available at your Railway domain.
+
+`start.sh` runs on each deploy. It applies database migrations, collects static
+files and starts the web server.
+
+### Required Railway Variables
+
+| Variable | Value |
+|---|---|
+| `SECRET_KEY` | A private random value (see below) |
+| `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGHOST`, `PGPORT` | References to the Postgres service, e.g. `${{Postgres.PGPASSWORD}}` |
+| `ALLOWED_HOSTS` | Any custom domains, comma-separated. The Railway domain is allowed automatically through `RAILWAY_PUBLIC_DOMAIN` |
+
+Generate a `SECRET_KEY` with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(50))"
+```
+
+Never set `DEBUG` on Railway. Set the health check path to `/health/`.
 
 ### Railway Login Fix
 

@@ -1,1 +1,1 @@
-web: gunicorn myproject.wsgi
+web: bash start.sh
