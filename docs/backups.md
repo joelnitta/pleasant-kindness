@@ -72,7 +72,7 @@ In the same Railway project, create a second service from the same GitHub repo,
 and name it `backup`:
 
 1. **Settings → Deploy → Custom Start Command:** `bash daily.sh`. This makes the
-   backup, then updates the unchecked names.
+   backup, then updates the unchecked names and curators.
 2. **Settings → Deploy → Cron Schedule:** `0 18 * * *` (18:00 UTC, 3:00 in Japan)
 3. Leave the health check path empty, and don't give it a public address.
 4. **Variables:** refer to those of the Django service, so that there is only one

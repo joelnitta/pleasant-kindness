@@ -7,4 +7,5 @@ PATH="$PWD/.venv/bin:$PATH"
 status=0
 python manage.py backup_database || status=1
 python manage.py update_names || status=1
+python manage.py update_curators || status=1
 exit $status
