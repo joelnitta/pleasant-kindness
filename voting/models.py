@@ -108,6 +108,17 @@ class Ballot(models.Model):
             return f'{first:%B %Y}'
         return f'{first.day} {first:%B %Y} to {last.day} {last:%B %Y}'
 
+    @property
+    def passed(self):
+        """The number of proposals that passed, once the votes are counted."""
+        return sum(proposal.passes for proposal in self.proposals.all())
+
+    def has_vote_of(self, member):
+        """Whether a member has voted, never how."""
+        return Vote.objects.filter(
+            member=member, proposal__ballot=self
+        ).exists()
+
     def count_voters(self):
         return (
             Vote.objects.filter(proposal__ballot=self)

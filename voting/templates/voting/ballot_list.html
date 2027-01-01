@@ -1,37 +1,52 @@
 {% extends "base.html" %}
 
-{% block title %}Ballots — PPG Members Portal{% endblock %}
+{% block title %}Voting — PPG Members Portal{% endblock %}
 
 {% block content %}
-<h1>Ballots</h1>
+<h1>Voting</h1>
 
-<h2>Open for voting</h2>
-<ul>
-  {% for ballot in open_ballots %}
-  <li><a href="{% url 'ballot_detail' ballot.pk %}"><strong>{{ ballot }}</strong></a>
-    — vote by {{ ballot.deadline }}</li>
-  {% empty %}
-  <li>No ballot is open right now.</li>
-  {% endfor %}
-</ul>
+{% for ballot in open_ballots %}
+<section class="card row{% if not ballot.has_voted %} important{% endif %}">
+  <div>
+    {% if ballot.has_voted %}<span class="tag">You have voted</span>
+    {% else %}<span class="tag new">You haven't voted yet</span>{% endif %}
+    <h2 style="margin-top: 10px">{{ ballot }} is open</h2>
+    <p>Vote by <strong>{{ ballot.deadline }}</strong>.</p>
+  </div>
+  <a class="button{% if ballot.has_voted %} secondary{% endif %}" href="{% url 'ballot_detail' ballot.pk %}">{{ ballot.has_voted|yesno:"See or change my vote,Vote now" }}</a>
+</section>
+{% empty %}
+<p>No ballot is open right now.</p>
+{% endfor %}
 
 {% if upcoming %}
 <h2>Coming up</h2>
 <ul>
   {% for ballot in upcoming %}
   <li><a href="{% url 'ballot_detail' ballot.pk %}">{{ ballot }}</a>
-    — opens {{ ballot.opens_at|date:"j F Y" }}</li>
+    opens on {{ ballot.opens_at|date:"j F Y" }} (UTC)</li>
   {% endfor %}
 </ul>
 {% endif %}
 
 {% if past %}
 <h2>Past ballots</h2>
-<ul>
-  {% for ballot in past %}
-  <li><a href="{% url 'ballot_detail' ballot.pk %}">{{ ballot }}</a>
-    ({{ ballot.voting_period }}){% if ballot.is_closed %} — result pending{% endif %}</li>
-  {% endfor %}
-</ul>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Ballot</th><th>Voting period</th><th class="number">Proposals</th><th class="number">Passed</th></tr>
+    </thead>
+    <tbody>
+      {% for ballot in past %}
+      <tr>
+        <td><a href="{% url 'ballot_detail' ballot.pk %}">{{ ballot }}</a></td>
+        <td>{{ ballot.voting_period }}</td>
+        <td class="number">{{ ballot.proposals.all|length }}</td>
+        <td class="number">{% if ballot.is_finalized %}{{ ballot.passed }}{% else %}Result pending{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endif %}
 {% endblock %}
