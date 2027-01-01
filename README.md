@@ -204,6 +204,11 @@ the deploy log, so members cannot finish signing up.
 
 Resend's free plan allows 100 emails a day, so invite members in batches.
 
+### Backups
+
+Railway's database backups are off by default on the Hobby plan. See
+[docs/backups.md](docs/backups.md) to turn them on, test them and recover.
+
 ### Railway Login Fix
 
 If login POSTs fail with a CSRF origin error on Railway, set one of these

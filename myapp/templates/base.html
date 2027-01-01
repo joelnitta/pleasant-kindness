@@ -48,6 +48,7 @@
     }
 
     nav button {
+      white-space: nowrap;
       background: none;
       border: none;
       color: #2a6496;
@@ -139,7 +140,7 @@
     <a href="{% url 'staff_dashboard' %}">Staff</a>
     <a href="{% url 'admin:index' %}">Admin</a>
     {% endif %}
-    <span>Signed in as {% user_display user %}</span>
+    <span title="Signed in">{% user_display user %}</span>
     <form method="post" action="{% url 'account_logout' %}">
       {% csrf_token %}
       <button type="submit">Log out</button>
