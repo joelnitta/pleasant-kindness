@@ -1,9 +1,14 @@
+import logging
 import re
 
+import requests
 from allauth.account.internal.userkit import filter_users_by_email
 from django import forms
 
+from .github import find_username
 from .models import Member, MemberEmail, normalize_email
+
+logger = logging.getLogger(__name__)
 
 MAX_BYTES = 1024 * 1024
 
@@ -50,6 +55,9 @@ def clean_orcid(value, member):
 
 
 class DetailsForm(forms.ModelForm):
+    # Set if GitHub could not be asked about a new username.
+    github_unchecked = False
+
     # Long enough for a full https://orcid.org/... address.
     orcid = forms.CharField(
         label='ORCID iD', max_length=60, required=False,
@@ -89,13 +97,28 @@ class DetailsForm(forms.ModelForm):
         name = re.sub(
             r'^(https?://)?(www\.)?github\.com/|^@', '', value, flags=re.I
         ).rstrip('/')
+        if not name or name == self.instance.github_username:
+            return name
+        # The format first, because the name becomes part of a web address.
+        Member._meta.get_field('github_username').run_validators(name)
         others = Member.objects.exclude(pk=self.instance.pk)
-        if name and others.filter(github_username__iexact=name).exists():
+        if others.filter(github_username__iexact=name).exists():
             raise forms.ValidationError(
                 'Another member already uses this GitHub username. Please '
                 'contact a coordinator if it is yours.'
             )
-        return name
+        try:
+            found = find_username(name)
+        except (requests.RequestException, KeyError, TypeError) as error:
+            logger.warning('Could not check a username on GitHub: %s', error)
+            self.github_unchecked = True
+            return name
+        if found is None:
+            raise forms.ValidationError(
+                'GitHub has no personal account with this username. Please '
+                'check the spelling.'
+            )
+        return found
 
     def clean_other_institutions(self):
         lines = self.cleaned_data['other_institutions'].splitlines()
