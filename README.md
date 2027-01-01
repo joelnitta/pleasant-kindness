@@ -117,6 +117,25 @@ access limited.
 GitHub limits anonymous requests. If creating a draft often fails, set
 `GITHUB_TOKEN` to a token with no permissions (public read access is enough).
 
+## Unchecked names
+
+Members can see which names in Rhakhis still need a curator's decision, by genus,
+under **Unchecked names**. The data is a copy of public data:
+
+- Names and genera: `data/ppg.csv` in
+  [pteridogroup/ppg](https://github.com/pteridogroup/ppg)
+- Curators of each genus: the PPG curators Google Sheet, until they are read from
+  Rhakhis. Email addresses in the sheet are ignored.
+
+On Railway, `daily.sh` updates it every day (see
+[docs/backups.md](docs/backups.md)). To update it yourself, run:
+
+```bash
+python manage.py update_names
+```
+
+If a download fails or looks wrong, the command stops and the old data stays.
+
 ## Beginner Local Login Test
 
 Use this checklist to test everything locally.
