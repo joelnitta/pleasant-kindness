@@ -65,9 +65,10 @@ What this does:
 
 ## 6. Test login and access control
 
-1. Open `http://127.0.0.1:8000/accounts/login/`
+1. Open `http://127.0.0.1:8000/admin/`
 2. Log in with your superuser credentials
-3. Open `http://127.0.0.1:8000/members/` (should work)
+3. Open `http://127.0.0.1:8000/members/` (works only if your account is linked
+   to a member; you can link it under Members in the admin)
 4. Open `http://127.0.0.1:8000/staff/` (should work for superuser/staff)
 5. Click `Log out` in nav
 6. Re-open `http://127.0.0.1:8000/members/`

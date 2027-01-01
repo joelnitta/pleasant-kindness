@@ -67,21 +67,29 @@ credentials.
 - Signup: `http://127.0.0.1:8000/accounts/signup/`
 - Logout: submit the "Log out" button in the top navigation
 - Password reset: `http://127.0.0.1:8000/accounts/password_reset/`
-- Members page (login required): `http://127.0.0.1:8000/members/`
+- Members page (active members only): `http://127.0.0.1:8000/members/`
 - Staff page (staff users only): `http://127.0.0.1:8000/staff/`
 - Admin: `http://127.0.0.1:8000/admin/`
 
 ## Member-Only Signup Rule
 
-Signup is restricted to approved member emails (case-insensitive).
+Only active people in the member list can sign up. Members are stored in the
+database, and one member can have several email addresses but only one account.
+An account is linked to its member when the member verifies their email.
 
-Email lookup order:
+To add or update members, log in as staff and open **Staff → Import members**.
+Upload a CSV file with these columns:
 
-1. `MEMBER_EMAIL_WHITELIST` environment variable
-2. Local `ppg_members.csv` file (development fallback)
+| Column | Required |
+|---|---|
+| `first_name`, `last_name`, `email` | Yes |
+| `institution`, `country`, `orcid` | No |
+| `other_emails` (separated by semicolons) | No |
 
-This allows production to keep member data out of git while preserving a simple
-local workflow.
+You see a preview before anything is saved. Importing never removes people or
+addresses. To end someone's access, untick **active** for them in the admin.
+
+Member data is personal data: never commit it to git.
 
 ## Beginner Local Login Test
 
@@ -95,8 +103,7 @@ Use this checklist to test everything locally.
 
 2. In your browser, open `/accounts/login/` and confirm the login form loads.
 
-3. Log in with your superuser account and check:
-	- You can open `/members/`
+3. Log in at `/admin/` with your superuser account and check:
 	- You can open `/staff/`
 	- You can open `/admin/`
 
@@ -111,8 +118,10 @@ Use this checklist to test everything locally.
 
 6. Test signup restriction:
 	- Open `/accounts/signup/`
-	- Try signing up with an email that is not in `ppg_members.csv` (should fail)
-	- Try signing up with an email that is in `ppg_members.csv` (should succeed)
+	- Import a small CSV file at `/staff/members/import/`
+	- Try signing up with an email that is not in it (should fail)
+	- Try signing up with an email that is in it, and open the confirmation link
+	  printed in the terminal (should succeed and open `/members/`)
 
 For a full beginner guide with troubleshooting, see
 `docs/local-testing.md`.
@@ -186,21 +195,3 @@ RAILWAY_PUBLIC_DOMAIN=your-app.up.railway.app
 
 The app reads either value and adds the deployed HTTPS origin to Django's CSRF
 trusted origins list.
-
-### Railway Member Data (No Git Commit)
-
-Set this Railway variable with approved emails:
-
-```bash
-MEMBER_EMAIL_WHITELIST=email1@example.org,email2@example.org
-```
-
-You can also separate emails with semicolons or new lines.
-
-Optional helper to generate the value from a local `ppg_members.csv`:
-
-```bash
-python -c "import csv;print(','.join(sorted({r['email'].strip().lower() for r in csv.DictReader(open('ppg_members.csv', encoding='utf-8-sig')) if r.get('email') and r['email'].strip()})))"
-```
-
-After setting the variable, redeploy Railway.

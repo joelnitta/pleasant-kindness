@@ -48,6 +48,7 @@ CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(CSRF_TRUSTED_ORIGINS))
 
 INSTALLED_APPS = [
     'myapp',
+    'members',
     'django.contrib.admin',
     'django.contrib.contenttypes',
     'django.contrib.auth',
@@ -159,12 +160,13 @@ AUTHENTICATION_BACKENDS = [
     'allauth.account.auth_backends.AuthenticationBackend',
 ]
 
-ACCOUNT_ADAPTER = 'myapp.adapters.MemberWhitelistAccountAdapter'
+ACCOUNT_ADAPTER = 'myapp.adapters.MemberAccountAdapter'
 ACCOUNT_FORMS = {'reset_password': 'myapp.forms.MemberResetPasswordForm'}
 ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
 ACCOUNT_UNIQUE_EMAIL = True
-ACCOUNT_LOGIN_METHODS = {'username', 'email'}
-ACCOUNT_SIGNUP_FIELDS = ['username*', 'email*', 'password1*', 'password2*']
+ACCOUNT_LOGIN_METHODS = {'email'}
+ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*', 'password2*']
+ACCOUNT_USER_DISPLAY = 'members.access.display_name'
 
 ACCOUNT_EMAIL_SUBJECT_PREFIX = '[PPG Members Portal] '
 # Don't email addresses that have no account: anyone could use the password

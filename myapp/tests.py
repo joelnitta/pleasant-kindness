@@ -3,13 +3,15 @@ import os
 import re
 import subprocess
 import sys
-from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
+
+from members.models import Member, MemberEmail
 
 PASSWORD = 'a-long-test-passphrase'
 
@@ -105,7 +107,21 @@ class PageAccessTests(TestCase):
             self.client.get(url), f"{reverse('account_login')}?next={url}"
         )
         self.client.force_login(self.user)
-        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+        member = Member.objects.create(
+            first_name='Fern', last_name='Frond', user=self.user
+        )
+        self.assertContains(self.client.get(url), 'Fern Frond')
+
+        member.is_active = False
+        member.save()
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_admin_logout_works(self):
+        self.client.force_login(self.staff)
+        response = self.client.post(reverse('admin:logout'))
+        self.assertRedirects(response, reverse('index'))
 
     def test_staff_page_requires_staff(self):
         url = reverse('staff_dashboard')
@@ -119,43 +135,90 @@ class PageAccessTests(TestCase):
         self.assertContains(response, 'PPG Members Portal', status_code=404)
 
 
-@patch(
-    'myapp.adapters.load_allowed_member_emails',
-    return_value={'fern@example.org'},
-)
 class SignupTests(TestCase):
+    def setUp(self):
+        cache.clear()  # allauth's rate limits are kept in the cache
+        self.member = Member.objects.create(
+            first_name='Fern', last_name='Frond'
+        )
+        for email in ['fern@example.org', 'frond@example.org']:
+            MemberEmail.objects.create(member=self.member, email=email)
+
     def sign_up(self, email):
         return self.client.post(reverse('account_signup'), {
-            'username': 'fern', 'email': email,
-            'password1': PASSWORD, 'password2': PASSWORD,
+            'email': email, 'password1': PASSWORD, 'password2': PASSWORD,
         })
 
-    def test_unlisted_email_is_rejected(self, _emails):
+    def log_in(self, email):
+        self.client.post(
+            reverse('account_login'), {'login': email, 'password': PASSWORD}
+        )
+        return '_auth_user_id' in self.client.session
+
+    def confirm_latest_email(self):
+        path = re.search(
+            r'https?://[^/\s]+(/\S*confirm-email/\S+)', mail.outbox[-1].body
+        ).group(1)
+        self.client.post(path)
+
+    def test_unlisted_email_is_rejected(self):
         response = self.sign_up('stranger@example.org')
         self.assertContains(response, 'not listed in the approved member')
         self.assertFalse(get_user_model().objects.exists())
 
-    def test_listed_email_must_be_verified_before_login(self, _emails):
+    def test_inactive_member_is_rejected(self):
+        self.member.is_active = False
+        self.member.save()
+        self.sign_up('fern@example.org')
+        self.assertFalse(get_user_model().objects.exists())
+
+    def test_member_is_linked_only_after_verifying(self):
         self.sign_up('Fern@Example.org')
         self.assertEqual(len(mail.outbox), 1)
         message = mail.outbox[0]
         self.assertTrue(message.subject.startswith('[PPG Members Portal]'))
         self.assertIn('Pteridophyte Phylogeny Group', message.body)
         self.assertNotIn('example.com', message.body)
-        login = {'login': 'fern@example.org', 'password': PASSWORD}
+        self.assertFalse(self.log_in('fern@example.org'))
+        self.member.refresh_from_db()
+        self.assertIsNone(self.member.user)
 
-        self.client.post(reverse('account_login'), login)
-        self.assertNotIn('_auth_user_id', self.client.session)
+        self.confirm_latest_email()
+        self.assertTrue(self.log_in('fern@example.org'))
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.user, get_user_model().objects.get())
+        self.assertContains(self.client.get(reverse('members')), 'Fern Frond')
 
-        path = re.search(
-            r'https?://[^/\s]+(/\S*confirm-email/\S+)', mail.outbox[0].body
-        ).group(1)
-        self.client.post(path)
-        self.client.post(reverse('account_login'), login)
-        self.assertIn('_auth_user_id', self.client.session)
+    def test_member_cannot_open_a_second_account(self):
+        self.sign_up('fern@example.org')
+        self.confirm_latest_email()
+        self.client.logout()
+
+        response = self.sign_up('frond@example.org')
+        self.assertContains(response, 'already has an account')
+        self.assertEqual(get_user_model().objects.count(), 1)
+
+    def test_two_pending_signups_link_only_the_first_verified(self):
+        self.sign_up('fern@example.org')
+        self.client.logout()
+        self.sign_up('frond@example.org')
+        self.assertEqual(get_user_model().objects.count(), 2)
+
+        self.confirm_latest_email()
+        self.member.refresh_from_db()
+        first = self.member.user
+        self.assertEqual(first.email, 'frond@example.org')
+
+        mail.outbox.pop()
+        self.confirm_latest_email()
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.user, first)
 
 
 class PasswordResetTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
     def reset(self, email):
         return self.client.post(
             reverse('account_reset_password'), {'email': email}
