@@ -290,6 +290,16 @@ class PageTests(CurationTestCase):
             self.assertContains(response, 'class="sortable"', count=tables)
             self.assertContains(response, 'curation/sort.js', count=1)
 
+    def test_tabs(self):
+        self.update()
+        for url in ['/unchecked/', '/unchecked/Davallia/', '/my-genera/',
+                    '/leaderboard/', '/curators/apply/']:
+            with self.subTest(url):
+                response = self.client.get(url)
+                self.assertContains(response, 'class="tabs"', count=1)
+                # The menu item and the tab.
+                self.assertContains(response, 'aria-current', count=2)
+
     def test_overview_uses_few_queries(self):
         self.update()
         with self.assertNumQueries(8):

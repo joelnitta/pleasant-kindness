@@ -3,7 +3,7 @@
 {% block title %}Become a curator — PPG Members Portal{% endblock %}
 
 {% block content %}
-<h1>Become a curator</h1>
+{% include "curation/_tabs.html" with tab="apply" %}
 
 {% if applications %}
 <h2>Your applications</h2>
@@ -34,5 +34,4 @@
 <p>A member of the Coordinating Committee will contact you once your application
   has been reviewed. You can apply for more taxa after that.</p>
 {% endif %}
-<p><a href="{% url 'my_genera' %}">My genera</a></p>
 {% endblock %}

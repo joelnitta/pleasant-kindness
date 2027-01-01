@@ -1,0 +1,7 @@
+<h1>Curation</h1>
+<nav class="tabs" aria-label="Curation">
+  <a href="{% url 'my_genera' %}"{% if tab == "mine" %} class="on" aria-current="page"{% endif %}>My genera</a>
+  <a href="{% url 'unchecked_names' %}"{% if tab == "names" %} class="on" aria-current="{{ current|default:"page" }}"{% endif %}>All unchecked names</a>
+  <a href="{% url 'leaderboard' %}"{% if tab == "leaderboard" %} class="on" aria-current="page"{% endif %}>Leaderboard</a>
+  <a href="{% url 'apply_as_curator' %}"{% if tab == "apply" %} class="on" aria-current="page"{% endif %}>Become a curator</a>
+</nav>

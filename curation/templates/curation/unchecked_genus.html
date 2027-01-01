@@ -4,8 +4,9 @@
 {% block title %}{{ genus_name }}: unchecked names — PPG Members Portal{% endblock %}
 
 {% block content %}
-<p><a href="{% url 'unchecked_names' %}">All unchecked names</a></p>
-<h1><i>{{ genus_name }}</i></h1>
+{% include "curation/_tabs.html" with tab="names" current="true" %}
+<p><a href="{% url 'unchecked_names' %}">Back to the list</a></p>
+<h2 style="font-size: 28px; margin-top: 0"><i>{{ genus_name }}</i></h2>
 
 {% if is_accepted %}
 {% if genus.family %}<p>Family: {{ genus.family }}</p>{% endif %}
@@ -18,7 +19,7 @@
 {% endif %}
 
 {% if genus %}
-<h2>Curators of <i>{{ genus }}</i></h2>
+<h3>Curators of <i>{{ genus }}</i></h3>
 <ul>
   {% for level in levels %}
   <li>{{ level.curators|join:"; " }} (curator{{ level.curators|length|pluralize }} of the {{ level.rank }}{% if level.rank != "genus" %} {{ level.name }}{% endif %})</li>
@@ -30,7 +31,7 @@
 {% endif %}
 
 {% if names %}
-<h2>{{ names|length }} unchecked name{{ names|length|pluralize }}</h2>
+<h3>{{ names|length }} unchecked name{{ names|length|pluralize }}</h3>
 <p>Each name opens in Rhakhis, where curators can log in and edit it. Names added
   in the last {{ new_days }} days come first;
   select a column heading to sort by it. After you edit a name, it can take
@@ -45,7 +46,7 @@
       <tr>
         <td><a href="{{ name.rhakhis_url }}" target="_blank" rel="noopener">{{ name.formatted }}</a> {{ name.authors }}</td>
         <td>{{ name.published_in }}</td>
-        <td data-sort="{{ name.created|date:"Y-m-d" }}">{{ name.created|date:"j M Y" }}{% if name.is_new %} <strong>New</strong>{% endif %}</td>
+        <td data-sort="{{ name.created|date:"Y-m-d" }}">{{ name.created|date:"j M Y" }}{% if name.is_new %} <span class="tag new">New</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -56,7 +57,7 @@
 {% endif %}
 
 {% if older_names %}
-<h2>Synonyms of this genus</h2>
+<h3>Synonyms of this genus</h3>
 <p>These older genus names also have unchecked names. Some may belong here.</p>
 <ul>
   {% for row in older_names %}
