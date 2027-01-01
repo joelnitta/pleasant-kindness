@@ -100,6 +100,33 @@
       vertical-align: top;
     }
 
+    th button {
+      background: none;
+      border: none;
+      color: #2a6496;
+      cursor: pointer;
+      font: inherit;
+      padding: 0;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th button:hover {
+      text-decoration: underline;
+    }
+
+    th button::after {
+      content: " \2195";
+    }
+
+    th[aria-sort="ascending"] button::after {
+      content: " \2191";
+    }
+
+    th[aria-sort="descending"] button::after {
+      content: " \2193";
+    }
+
     textarea {
       font: inherit;
       width: 100%;
