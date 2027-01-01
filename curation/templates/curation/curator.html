@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}{{ curator }} — PPG Members Portal{% endblock %}
+
+{% block content %}
+{% include "curation/_tabs.html" with tab="curators" current="true" %}
+<p><a href="{% url 'curators' %}">All curators</a></p>
+<h2 style="font-size: 28px; margin-top: 0">{{ curator }}</h2>
+
+<section class="card">
+  <h3>Contact</h3>
+  {% if address %}
+  <p>Email: <a href="mailto:{{ address|urlencode:"@" }}">{{ address }}</a></p>
+  {% else %}
+  <p>We have no email address for this curator, because no active PPG member has
+    their ORCID iD. Please ask the
+    <a href="https://pteridogroup.github.io/people.html#coordinating-committee">Coordinating
+      Committee</a>.</p>
+  {% endif %}
+  {% if member.institution %}<p>Institution: {{ member.institution }}</p>{% endif %}
+  {% if member.other_institutions %}<p>Other institutions:<br>{{ member.other_institutions|linebreaksbr }}</p>{% endif %}
+  {% if member.country %}<p>Country: {{ member.country }}</p>{% endif %}
+  {% if member.github_username %}<p>GitHub: <a href="https://github.com/{{ member.github_username }}" target="_blank" rel="noopener">{{ member.github_username }}</a></p>{% endif %}
+  <p>ORCID iD: <a href="https://orcid.org/{{ curator.orcid }}" target="_blank" rel="noopener">{{ curator.orcid }}</a></p>
+  <p class="muted">For PPG members only. Please use these details only for PPG matters.</p>
+</section>
+
+<h3>Curates</h3>
+<ul>
+  {% for taxon in taxa %}
+  <li>{% if taxon.rank == "genus" %}<a href="{% url 'unchecked_genus' taxon.name %}"><i>{{ taxon.name }}</i></a>{% else %}{{ taxon.name }} ({{ taxon.rank }}){% endif %}</li>
+  {% endfor %}
+</ul>
+{% if has_higher_taxa %}
+<details>
+  <summary>{{ genera|length }} {{ genera|length|pluralize:"genus,genera" }} in total</summary>
+  <p>{% for genus in genera %}<a href="{% url 'unchecked_genus' genus.name %}"><i>{{ genus }}</i></a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+</details>
+{% endif %}
+{% endblock %}

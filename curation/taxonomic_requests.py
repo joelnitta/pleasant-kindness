@@ -6,10 +6,9 @@ from datetime import datetime
 import requests
 from django.core.mail import EmailMessage
 
-from members.models import Member
 from voting.github import GitHubError, read_open_issues
 
-from .curators import CuratorIndex
+from .curators import CuratorIndex, address_of, members_by_orcid
 from .models import Genus, RequestNotice, TaxonomicRequest
 
 logger = logging.getLogger(__name__)
@@ -65,28 +64,13 @@ def fetch_requests():
         ) from error
 
 
-def address_of(member):
-    """The address that the member logs in with, or the first one we have."""
-    if member.user and member.user.email:
-        return member.user.email
-    first = min(member.emails.all(), key=lambda email: email.pk, default=None)
-    return first.email if first else ''
-
-
 class RecipientFinder:
     """Finds the closest curators of each genus and their email addresses."""
 
     def __init__(self):
         self.index = CuratorIndex()
         self.genera = Genus.objects.in_bulk(field_name='name')
-        # Members with an account come last, so they win if two have the same iD.
-        members = Member.objects.filter(is_active=True).exclude(orcid='')
-        self.members = {
-            member.orcid: member for member in sorted(
-                members.select_related('user').prefetch_related('emails'),
-                key=lambda member: member.user is not None,
-            )
-        }
+        self.members = members_by_orcid()
 
     def add_to(self, item):
         """Add the curators to a request, by what can be done about them."""

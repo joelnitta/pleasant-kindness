@@ -1,4 +1,4 @@
-// Search and filter the list of unchecked names. Without JavaScript, the whole
+// Search and filter the list of genera. Without JavaScript, the whole
 // list is shown and the filters stay hidden.
 (() => {
   const find = (id) => document.getElementById(id);
@@ -14,7 +14,7 @@
       // The genus, family and curators, without the numbers.
       text: [...row.cells].filter((cell) => !cell.classList.contains('number'))
         .map((cell) => plain(cell.textContent)).join(' | '),
-      isNew: row.cells[1].dataset.sort !== '0',
+      isNew: row.cells[2].dataset.sort !== '0',
       // Older genus names never have a curator of their own.
       without: section === older || row.querySelector('.tag.none') !== null,
     }))

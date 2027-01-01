@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 from members.access import member_required
 
 from . import applications, taxonomic_requests
-from .curators import CuratorIndex
+from .curators import CuratorIndex, curator_list
 from .forms import ApplicationForm
 from .leaderboard import leaderboard as leaderboard_data
 from .models import (
@@ -31,13 +31,19 @@ def count_by_genus_name(names):
 
 @member_required
 def unchecked_names(request):
+    """All genera, with the most unchecked names first."""
     rows = count_by_genus_name(UncheckedName.objects)
     genera = Genus.objects.in_bulk()
+    with_names = {row['genus_name'] for row in rows}
+    rows += [
+        {'genus_name': genus.name, 'genus': genus.pk, 'total': 0, 'new': 0}
+        for genus in genera.values() if genus.name not in with_names
+    ]
     index = CuratorIndex()
     for row in rows:
         row['genus'] = genera.get(row['genus'])
         row['level'] = row['genus'] and index.closest(row['genus'])
-    rows.sort(key=lambda row: (-row['new'], -row['total']))
+    rows.sort(key=lambda row: (-row['total'], -row['new'], row['genus_name']))
 
     accepted, other = [], []
     for row in rows:
@@ -75,6 +81,29 @@ def unchecked_genus(request, genus_name):
             accepted.unchecked_names.exclude(genus_name=genus_name)
         ) if accepted else [],
         'new_days': NEW_DAYS,
+    })
+
+
+@member_required
+def curators(request):
+    return render(request, 'curation/curators.html', {'rows': curator_list()})
+
+
+@member_required
+def curator(request, orcid):
+    """How to contact a curator, and what they look after."""
+    row = next(
+        (row for row in curator_list() if row['curator'].orcid == orcid), None
+    )
+    if row is None:
+        raise Http404
+    return render(request, 'curation/curator.html', {
+        **row,
+        'has_higher_taxa': any(t['rank'] != 'genus' for t in row['taxa']),
+        'genera': sorted(
+            (found['genus'] for found in genera_of(row['curator'])),
+            key=lambda genus: genus.name,
+        ),
     })
 
 

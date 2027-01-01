@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Curators — PPG Members Portal{% endblock %}
+
+{% block content %}
+{% include "curation/_tabs.html" with tab="curators" %}
+{% if not rows %}
+<p>There is no data yet. Please come back later.</p>
+{% else %}
+<p>Open a curator to see how to contact them<span data-script hidden>, or select
+  several to write to them together</span>. Contact details are for PPG members
+  only. Please use them only for PPG matters.</p>
+
+<form class="filters" id="filters" role="search" data-script hidden>
+  <div class="search">
+    <label for="search">Search</label>
+    <input id="search" type="search" placeholder="Genus, family, name or country" autocomplete="off">
+  </div>
+  <button class="secondary" type="button" id="select-shown">Select all shown</button>
+</form>
+<details>
+  <summary>About this list</summary>
+  <p>Searching for a genus finds its closest curators: those of the genus itself or,
+    if there are none, of its subfamily, family and so on. Open the genus under
+    “All genera” to see everyone who can edit it.</p>
+</details>
+<p class="muted" id="count" role="status"></p>
+
+<div class="table-wrap">
+  <table class="sortable" id="curators">
+    <thead>
+      <tr><td data-script hidden></td><th aria-sort="ascending">Curator</th><th>Curates</th><th>Institution</th><th>Country</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr data-search="{{ row.search }}">
+        <td data-script hidden>{% if row.address %}<input type="checkbox" value="{{ row.address }}" data-name="{{ row.curator }}" aria-label="Select {{ row.curator }}">{% endif %}</td>
+        <td><a href="{{ row.curator.get_absolute_url }}">{{ row.curator }}</a>{% if not row.address %} <span class="tag none">No email</span>{% endif %}</td>
+        <td>{% for taxon in row.taxa|slice:":6" %}{% if taxon.rank == "genus" %}<i>{{ taxon.name }}</i>{% else %}{{ taxon.name }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% if row.taxa|length > 6 %} and {{ row.taxa|length|add:"-6" }} more{% endif %}</td>
+        <td>{{ row.member.institution }}</td>
+        <td>{{ row.member.country }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<section class="card selection" id="selection" aria-label="Selected curators" hidden>
+  <p><strong id="selected-count"></strong> <span id="selected-names"></span></p>
+  <p class="muted" id="too-long" hidden>This may be too many for your email program
+    to open at once. If it doesn't work, copy the addresses instead.</p>
+  <div class="actions">
+    <a class="button" id="write">Write email</a>
+    <button class="secondary" type="button" id="copy">Copy addresses</button>
+    <button class="secondary" type="button" id="clear">Clear</button>
+    <span id="copied" role="status"></span>
+  </div>
+</section>
+<script src="{% static 'curation/curators.js' %}"></script>
+{% endif %}
+<script src="{% static 'curation/sort.js' %}"></script>
+{% endblock %}

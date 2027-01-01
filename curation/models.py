@@ -9,6 +9,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
@@ -40,6 +41,10 @@ class Curator(models.Model):
 
     def __str__(self):
         return self.name
+
+    def get_absolute_url(self):
+        # Not by primary key, because that changes with every update.
+        return reverse('curator', args=[self.orcid])
 
 
 class CuratedTaxon(models.Model):
