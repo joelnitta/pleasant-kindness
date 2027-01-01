@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Become a curator — PPG Members Portal{% endblock %}
+
+{% block content %}
+<h1>Become a curator</h1>
+
+{% if applications %}
+<h2>Your applications</h2>
+<ul>
+  {% for application in applications %}
+  <li><strong>{{ application.taxa_names }}</strong>, sent {{ application.submitted_at|date:"j F Y" }}:
+    {% if application.is_pending %}waiting for review
+    {% elif application.is_declined %}not accepted
+    {% elif application.without_rights %}accepted. Your rights in Rhakhis are being set up.
+    {% else %}accepted. You can edit {{ application.taxa|length|pluralize:"it,them" }} in Rhakhis.
+    {% endif %}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if form %}
+<p>Curators look after the species and infraspecific names of the taxa they adopt,
+  by editing them in Rhakhis. Before you apply, please read the
+  <a href="https://pteridogroup.github.io/curators.html">Curator's Guide</a> and see
+  who the <a href="{% url 'unchecked_names' %}">current curators</a> are. You can also
+  use this form to ask for more taxa.</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Send application</button>
+</form>
+{% else %}
+<p>A member of the Coordinating Committee will contact you once your application
+  has been reviewed. You can apply for more taxa after that.</p>
+{% endif %}
+<p><a href="{% url 'my_genera' %}">My genera</a></p>
+{% endblock %}

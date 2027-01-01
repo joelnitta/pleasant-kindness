@@ -1,0 +1,30 @@
+<fieldset>
+  <legend>{{ application.member }}</legend>
+  <p>Name in ORCID profile: {{ application.orcid_name }}<br>
+    ORCID iD: <a href="https://orcid.org/{{ application.orcid }}" target="_blank" rel="noopener">{{ application.orcid }}</a><br>
+    Email: {{ application.member.user.email|default:"none" }}<br>
+    Sent: {{ application.submitted_at|date:"j F Y" }}{% if application.decided_at %}<br>
+    {{ application.get_status_display }} on {{ application.decided_at|date:"j F Y" }}{% if application.decided_by %} by {% firstof application.decided_by.member application.decided_by %}{% endif %}{% endif %}</p>
+  <p>Taxa:</p>
+  <ul>
+    {% for taxon in application.taxa_details %}
+    <li><a href="{{ taxon.url }}" target="_blank" rel="noopener">{{ taxon.name }}</a> ({{ taxon.rank }}).
+      Curators now: {{ taxon.curators|join:"; "|default:"none" }}</li>
+    {% endfor %}
+  </ul>
+  <p>Why they are qualified:</p>
+  {{ application.reason|linebreaks }}
+  {% if not application.is_pending %}
+  <p><label for="reply-{{ application.pk }}">Message to send:</label></p>
+  <textarea id="reply-{{ application.pk }}" rows="8" readonly>{{ application.reply }}</textarea>
+  {% endif %}
+  <form method="post" action="{% url 'decide_application' application.pk %}">
+    {% csrf_token %}
+    {% if application.is_pending %}
+    <button type="submit" name="status" value="approved">Accept</button>
+    <button type="submit" name="status" value="declined">Decline</button>
+    {% else %}
+    <button type="submit" name="status" value="pending">Undo this decision</button>
+    {% endif %}
+  </form>
+</fieldset>

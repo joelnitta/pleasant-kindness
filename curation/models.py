@@ -1,10 +1,18 @@
-"""Copies of public data, replaced as a whole by each update (importer.py)."""
+"""Unchecked names, curators and curator applications.
+
+Curator, CuratedTaxon, Genus and UncheckedName are copies of data from elsewhere.
+Each update replaces them as a whole (importer.py), so never link to them from
+other models.
+"""
 import re
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
+
+from members.models import Member
 
 NEW_DAYS = 90
 RHAKHIS_URL = 'https://rhakhis-live.rbge.info/'
@@ -129,3 +137,59 @@ class DataUpdate(models.Model):
 
     def __str__(self):
         return f'{self.data_date}: {self.unchecked} unchecked names'
+
+
+class CuratorApplication(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'To review'
+        APPROVED = 'approved', 'Accepted'
+        DECLINED = 'declined', 'Declined'
+
+    member = models.ForeignKey(
+        Member, on_delete=models.CASCADE, related_name='curator_applications'
+    )
+    orcid = models.CharField('ORCID iD', max_length=19)
+    orcid_name = models.CharField('name in ORCID profile', max_length=300)
+    taxa = models.JSONField(help_text='[WFO ID, rank, name] of each taxon.')
+    reason = models.TextField()
+    status = models.CharField(
+        max_length=10, choices=Status, default=Status.PENDING
+    )
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
+    )
+
+    class Meta:
+        ordering = ['-submitted_at', '-pk']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['member'],
+                condition=models.Q(status='pending'),
+                name='one_pending_application_per_member',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.member}: {self.taxa_names}'
+
+    @property
+    def taxa_names(self):
+        return ', '.join(name for _, _, name in self.taxa)
+
+    @property
+    def is_pending(self):
+        return self.status == self.Status.PENDING
+
+    @property
+    def is_approved(self):
+        return self.status == self.Status.APPROVED
+
+    @property
+    def is_declined(self):
+        return self.status == self.Status.DECLINED

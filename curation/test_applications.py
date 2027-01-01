@@ -1,0 +1,150 @@
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.core import mail
+
+from members.models import Member
+
+from .models import CuratorApplication
+from .tests import (
+    ANN, DAVALLIACEAE, EDITORS, ROSE, TECTARIA, ZOE,
+    CurationTestCase,
+)
+
+URL = '/curators/apply/'
+STAFF_URL = '/staff/curators/'
+
+
+class ApplicationTests(CurationTestCase):
+    def setUp(self):
+        super().setUp()
+        self.update()
+        self.user = get_user_model().objects.create_user(
+            'rose', 'rose@example.org')
+        self.member = Member.objects.create(
+            first_name='Rose', last_name='Flower', user=self.user)
+        self.client.force_login(self.user)
+        self.reviewer = get_user_model().objects.create_superuser(
+            'boss', 'boss@example.org')
+
+    def send(self, **changes):
+        data = {
+            'orcid': ROSE, 'orcid_name': 'Rose Flower', 'taxa': 'Tectaria',
+            'reason': 'I study <b>them</b>.', 'logged_in': 'on',
+            'conduct': 'on', 'guidelines': 'on', 'public': 'on',
+        } | changes
+        return self.client.post(
+            URL, {k: v for k, v in data.items() if v is not None}, follow=True)
+
+    def decide(self, status, pk=None):
+        self.client.force_login(self.reviewer)
+        pk = pk or CuratorApplication.objects.first().pk
+        return self.client.post(
+            f'{STAFF_URL}{pk}/', {'status': status}, follow=True)
+
+    def test_apply(self):
+        response = self.send(taxa=' tectaria, Davalliaceae,, Tectaria ')
+        self.assertContains(response, 'waiting for review')
+        self.assertIsNone(response.context['form'])
+        application = CuratorApplication.objects.get()
+        self.assertEqual(application.taxa, [
+            [TECTARIA, 'genus', 'Tectaria'],
+            [DAVALLIACEAE, 'family', 'Davalliaceae'],
+        ])
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.orcid, ROSE)
+
+    def test_reviewers_get_an_email_without_personal_details(self):
+        self.send()
+        message, = mail.outbox
+        self.assertEqual(message.to, ['boss@example.org'])
+        self.assertIn(f'http://testserver{STAFF_URL}', message.body)
+        self.assertNotIn('Rose', message.subject + message.body)
+
+    def test_failed_email_does_not_lose_the_application(self):
+        with patch('curation.applications.send_mail', side_effect=OSError), \
+                self.assertLogs('curation.applications', 'ERROR'):
+            self.assertContains(self.send(), 'has been sent')
+        self.assertEqual(CuratorApplication.objects.count(), 1)
+
+    def test_invalid_applications(self):
+        Member.objects.create(first_name='A', last_name='B', orcid=ANN)
+        for changes in [
+            {'orcid': '0000'}, {'orcid': ANN}, {'orcid_name': ''},
+            {'taxa': 'Humata'}, {'taxa': 'Tectaria, Nonsense'}, {'taxa': ','},
+            {'reason': ''}, {'logged_in': None}, {'conduct': None},
+            {'guidelines': None}, {'public': None},
+        ]:
+            with self.subTest(changes):
+                response = self.send(**changes)
+                self.assertEqual(
+                    list(response.context['form'].errors), list(changes))
+        self.assertFalse(CuratorApplication.objects.exists())
+
+    def test_taxa_that_are_already_theirs(self):
+        """Including a genus in their family."""
+        for orcid in [ZOE, ANN]:
+            with self.subTest(orcid):
+                self.assertContains(
+                    self.send(orcid=orcid, taxa='Davallia'), 'already edit')
+        self.assertContains(
+            self.send(orcid=ZOE, taxa='Davalliaceae'), 'has been sent')
+
+    def test_one_pending_application_at_a_time(self):
+        self.send()
+        self.send(taxa='Davallia')
+        self.assertEqual(CuratorApplication.objects.count(), 1)
+        self.decide('declined')
+        self.client.force_login(self.user)
+        self.assertContains(self.send(taxa='Davallia'), 'not accepted')
+        # The old one cannot be reopened now.
+        old = CuratorApplication.objects.last()
+        self.assertContains(self.decide('pending', old.pk), 'newer application')
+        old.refresh_from_db()
+        self.assertTrue(old.is_declined)
+
+    def test_from_application_to_rights(self):
+        self.send()
+        self.client.force_login(self.reviewer)
+        page = self.client.get(STAFF_URL)
+        self.assertEqual(len(page.context['pending']), 1)
+        self.assertContains(page, 'I study &lt;b&gt;them&lt;/b&gt;.')
+
+        page = self.decide('approved')
+        self.assertEqual(len(page.context['to_set_up']), 1)
+        self.assertContains(page, 'has been accepted')
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(URL), 'being set up')
+
+        self.editors = [*EDITORS[:2], ('Rose Flower', ROSE, {TECTARIA})]
+        self.update()
+        self.assertContains(self.client.get(URL), 'You can edit it in Rhakhis')
+        self.client.force_login(self.reviewer)
+        self.assertEqual(
+            len(self.client.get(STAFF_URL).context['done']), 1)
+
+    def test_undo(self):
+        self.send()
+        self.decide('approved')
+        self.decide('pending')
+        application = CuratorApplication.objects.get()
+        self.assertTrue(application.is_pending)
+        self.assertIsNone(application.decided_by)
+
+    def test_access(self):
+        self.send()
+        pk = CuratorApplication.objects.get().pk
+        self.user.is_staff = True
+        self.user.save()
+        self.assertEqual(self.client.get(STAFF_URL).status_code, 403)
+        response = self.client.post(f'{STAFF_URL}{pk}/', {'status': 'approved'})
+        self.assertEqual(response.status_code, 403)
+        self.user.user_permissions.add(
+            Permission.objects.get(codename='change_curatorapplication'))
+        self.assertEqual(self.client.get(STAFF_URL).status_code, 200)
+        self.assertEqual(self.client.get(f'{STAFF_URL}{pk}/').status_code, 405)
+        self.client.logout()
+        for url in [URL, STAFF_URL]:
+            self.assertRedirects(
+                self.client.get(url), f'/accounts/login/?next={url}')

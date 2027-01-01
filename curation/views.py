@@ -1,14 +1,21 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required, permission_required
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from members.access import member_required
 
+from . import applications
 from .curators import CuratorIndex
-from .forms import OrcidForm
+from .forms import ApplicationForm, OrcidForm
 from .models import (
-    NEW_DAYS, Curator, DataUpdate, Genus, UncheckedName, new_since,
+    NEW_DAYS, RHAKHIS_URL, Curator, CuratorApplication, DataUpdate, Genus,
+    UncheckedName, new_since,
 )
 
 
@@ -120,3 +127,106 @@ def genera_of(curator):
     return sorted(
         rows.values(), key=lambda row: (-row['new'], -row['total'])
     )
+
+
+@member_required
+def apply(request):
+    """Apply to become a curator, and see the state of earlier applications."""
+    member = request.member
+    earlier = list(member.curator_applications.all())
+    form = None
+    if not any(application.is_pending for application in earlier):
+        form = ApplicationForm(
+            request.POST if request.method == 'POST' else None, member=member
+        )
+        if request.method == 'POST' and form.is_valid():
+            save_application(request, form)
+            return redirect('apply_as_curator')
+    available = applications.available_taxa()
+    for application in earlier:
+        application.without_rights = applications.taxa_without_rights(
+            application, available
+        )
+    return render(request, 'curation/apply.html', {
+        'applications': earlier, 'form': form,
+    })
+
+
+def save_application(request, form):
+    data = form.cleaned_data
+    try:
+        with transaction.atomic():
+            CuratorApplication.objects.create(
+                member=request.member,
+                orcid=data['orcid'],
+                orcid_name=data['orcid_name'],
+                taxa=data['taxa'],
+                reason=data['reason'],
+            )
+            request.member.orcid = data['orcid']
+            request.member.save(update_fields=['orcid'])
+    except IntegrityError:
+        return  # Sent twice, for example by a double click.
+    messages.success(request, 'Thank you! Your application has been sent.')
+    applications.notify_reviewers(
+        request.build_absolute_uri(reverse('manage_applications'))
+    )
+
+
+def reviewer_required(view):
+    permitted = permission_required(
+        applications.REVIEW_PERMISSION, raise_exception=True
+    )
+    return login_required(permitted(view))
+
+
+@reviewer_required
+def manage_applications(request):
+    available = applications.available_taxa()
+    index = CuratorIndex()
+    pending, to_set_up, done = [], [], []
+    for application in CuratorApplication.objects.select_related(
+        'member__user', 'decided_by__member'
+    ):
+        application.taxa_details = [
+            {
+                'name': name, 'rank': rank, 'url': f'{RHAKHIS_URL}#{wfo_id}',
+                'curators': index.by_taxon.get(wfo_id, []),
+            }
+            for wfo_id, rank, name in application.taxa
+        ]
+        application.reply = applications.reply_text(application)
+        if application.is_pending:
+            pending.append(application)
+        elif application.is_approved and applications.taxa_without_rights(
+            application, available
+        ):
+            to_set_up.append(application)
+        else:
+            done.append(application)
+    return render(request, 'curation/manage_applications.html', {
+        'pending': pending, 'to_set_up': to_set_up, 'done': done,
+    })
+
+
+@require_POST
+@reviewer_required
+def decide_application(request, pk):
+    application = get_object_or_404(CuratorApplication, pk=pk)
+    status = request.POST.get('status')
+    if status not in CuratorApplication.Status.values:
+        raise Http404
+    is_decision = status != CuratorApplication.Status.PENDING
+    application.status = status
+    application.decided_at = timezone.now() if is_decision else None
+    application.decided_by = request.user if is_decision else None
+    try:
+        with transaction.atomic():
+            application.save()
+    except IntegrityError:
+        messages.error(
+            request,
+            f'{application.member} has sent a newer application. Decide on that '
+            'one first.',
+        )
+    return redirect('manage_applications')
