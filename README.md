@@ -121,11 +121,12 @@ GitHub limits anonymous requests. If creating a draft often fails, set
 
 Members can see which names in Rhakhis still need a curator's decision, by genus,
 under **Unchecked names**. Curators who add their ORCID iD see their own genera
-under **My genera**. The data is a copy, updated by two commands:
+under **My genera**. The data is a copy, updated by three commands:
 
 ```bash
 python manage.py update_names     # names and genera, from GitHub
 python manage.py update_curators  # curators, from Rhakhis
+python manage.py update_activity  # leaderboard, from Rhakhis
 ```
 
 - `update_names` reads `data/ppg.csv` in
@@ -133,8 +134,11 @@ python manage.py update_curators  # curators, from Rhakhis
 - `update_curators` needs the genera, so run it second. It sends one read-only
   query to Rhakhis. If Rhakhis refuses, don't work around it, but ask the Rhakhis
   team.
+- `update_activity` needs the curators, so run it last. It asks Rhakhis for the
+  number of names each person edited, and for the last editor of names that are no
+  longer unchecked (at most 300 names per run, 20 per query).
 
-On Railway, `daily.sh` runs both every day (see
+On Railway, `daily.sh` runs all of them every day (see
 [docs/backups.md](docs/backups.md)).
 If a download fails or looks wrong, the command stops and the old data stays.
 
@@ -145,6 +149,13 @@ each genus lists all its curators.
 People who can edit a whole class or phylum in Rhakhis are PPG administrators.
 They are never listed as curators, even if they are also assigned something
 smaller, but **My genera** shows them everything they can edit.
+
+### Leaderboard
+
+The **leaderboard** ranks curators by the unchecked names they resolved and the
+names they edited in the last 12 months. Administrators are not ranked, because
+their bulk edits would hide everyone else. Resolved names are counted from the
+first time that `update_names` ran after this was added.
 
 ## Curator applications
 

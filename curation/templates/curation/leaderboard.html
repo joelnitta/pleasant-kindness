@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load humanize static %}
+
+{% block title %}Leaderboard — PPG Members Portal{% endblock %}
+
+{% block content %}
+<h1>Leaderboard</h1>
+<p>Thank you to everyone who keeps the PPG data up to date! This page covers the
+  last 12 months and is updated daily.</p>
+
+<h2>Curators</h2>
+{% if rows %}
+<div class="table-wrap">
+  <table class="sortable">
+    <thead>
+      <tr><th>Curator</th><th class="number"{% if resolved %} aria-sort="descending"{% endif %}>Unchecked names resolved</th><th class="number"{% if not resolved %} aria-sort="descending"{% endif %}>Names edited</th><th class="number">Edited in the last 30 days</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.curator }}</td>
+        <td>{{ row.resolved }}</td>
+        <td>{{ row.year }}</td>
+        <td>{{ row.month }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<ul>
+  <li><strong>Unchecked names resolved:</strong> names that are no longer unchecked
+    and that this person was the last to edit{% if first_update %}. Counted since
+    {{ first_update.finished_at|date:"j F Y" }}{% endif %}.</li>
+  <li><strong>Names edited:</strong> all names in Rhakhis that this person was the
+    last to edit. A name counts once, however often it was edited.</li>
+</ul>
+{% else %}
+<p>There is no data yet. Please come back later.</p>
+{% endif %}
+{% if administrator_edits %}
+<p>PPG administrators, who are not ranked, edited another
+  {{ administrator_edits|intcomma }} names.</p>
+{% endif %}
+
+<h2>Unchecked names</h2>
+{% if update %}
+<p><strong>{{ update.unchecked|intcomma }}</strong> names are unchecked now.
+  {% if first_update.pk != update.pk %}There were {{ first_update.unchecked|intcomma }}
+  on {{ first_update.data_date|date:"j F Y" }}. New names are added all the time,
+  so the number can also go up.{% endif %}
+  <a href="{% url 'unchecked_names' %}">See them by genus</a></p>
+{% endif %}
+{% if resolved %}
+<p>{{ resolved|intcomma }} name{{ resolved|pluralize:" has,s have" }} been resolved.
+  {% if resolved_by_others %}{{ resolved_by_others|intcomma }} of them
+  {{ resolved_by_others|pluralize:"was,were" }} resolved by administrators, other
+  Rhakhis editors or automatic updates, or the editor is not known yet.{% endif %}</p>
+{% endif %}
+{% if genera %}
+<h3>Progress by genus</h3>
+<div class="table-wrap">
+  <table class="sortable">
+    <thead>
+      <tr><th>Genus</th><th class="number" aria-sort="descending">Resolved</th><th class="number">Still unchecked</th></tr>
+    </thead>
+    <tbody>
+      {% for genus in genera %}
+      <tr>
+        <td><a href="{% url 'unchecked_genus' genus.name %}"><i>{{ genus.name }}</i></a></td>
+        <td>{{ genus.resolved }}</td>
+        <td>{{ genus.unchecked }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p>This includes names in older genera that are now synonyms of these.</p>
+{% endif %}
+<script src="{% static 'curation/sort.js' %}"></script>
+{% endblock %}

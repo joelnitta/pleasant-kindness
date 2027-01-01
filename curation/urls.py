@@ -12,6 +12,7 @@ urlpatterns = [
         'staff/curators/<int:pk>/', views.decide_application,
         name='decide_application',
     ),
+    path('leaderboard/', views.leaderboard, name='leaderboard'),
     path('my-genera/', views.my_genera, name='my_genera'),
     path('unchecked/', views.unchecked_names, name='unchecked_names'),
     path(

@@ -5,11 +5,15 @@ from datetime import date
 
 import requests
 from django.db import transaction
+from django.utils import timezone
 
 from .models import (
-    CuratedTaxon, Curator, DataUpdate, Genus, UncheckedName,
+    CuratedTaxon, Curator, DataUpdate, EditCount, Genus, ResolvedName,
+    UncheckedName,
 )
-from .rhakhis import RhakhisError, fetch_curators
+from .rhakhis import (
+    RhakhisError, fetch_curators, fetch_edit_counts, fetch_last_editors,
+)
 
 NAMES_URL = (
     'https://raw.githubusercontent.com/pteridogroup/ppg/main/data/ppg.csv'
@@ -23,6 +27,8 @@ NAME_COLUMNS = {
 MIN_NAMES = 50_000
 # Likewise, PPG has about 85 curators.
 MIN_CURATORS = 30
+# Names to look up in Rhakhis per update. Any others wait for the next one.
+MAX_LOOKUPS = 300
 # The PPG data starts at class, but some people are assigned a phylum. WFO IDs of
 # each phylum and its only class: Lycopodiophyta and Polypodiophyta.
 CLASS_OF_PHYLUM = {
@@ -106,6 +112,7 @@ def update_names():
     unchecked = [r for r in names if r['taxonomicStatus'] == 'unchecked']
 
     with transaction.atomic():
+        record_resolved({row['taxonID'] for row in unchecked})
         UncheckedName.objects.all().delete()
         Genus.objects.all().delete()
 
@@ -143,6 +150,55 @@ def update_names():
             data_date=max(row['modified'] for row in names),
             unchecked=len(unchecked),
         )
+
+
+def record_resolved(unchecked_ids):
+    """Remember the names that were unchecked before and no longer are."""
+    ResolvedName.objects.filter(wfo_id__in=unchecked_ids).delete()
+    ResolvedName.objects.bulk_create(
+        (
+            ResolvedName(
+                wfo_id=name.wfo_id, name=name.name,
+                genus=name.genus.name if name.genus else '',
+                resolved_on=timezone.now().date(),
+            )
+            for name in UncheckedName.objects.select_related('genus')
+            if name.wfo_id not in unchecked_ids
+        ),
+        batch_size=500, ignore_conflicts=True,
+    )
+
+
+def update_activity():
+    """Update who edited how much. Returns the numbers of people and names."""
+    ppg = set(Curator.objects.values_list('orcid', flat=True))
+    if not ppg:
+        raise UpdateError('Run "update_curators" first.')
+    try:
+        month, year = fetch_edit_counts()
+        with transaction.atomic():
+            EditCount.objects.all().delete()
+            counts = EditCount.objects.bulk_create(
+                EditCount(
+                    orcid=orcid, month=month.get(orcid, 0),
+                    year=year.get(orcid, 0),
+                )
+                for orcid in ppg & (set(month) | set(year))
+            )
+
+        names = list(
+            ResolvedName.objects.filter(editor_checked=False)
+            .values_list('wfo_id', flat=True)[:MAX_LOOKUPS]
+        )
+        # Saved after each query, so that nothing is asked twice.
+        for editors in fetch_last_editors(names) if names else []:
+            for wfo_id, orcid in editors.items():
+                ResolvedName.objects.filter(wfo_id=wfo_id).update(
+                    editor_orcid=orcid, editor_checked=True
+                )
+    except RhakhisError as error:
+        raise UpdateError(error) from error
+    return len(counts), len(names)
 
 
 def update_curators():

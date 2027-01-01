@@ -72,7 +72,8 @@ In the same Railway project, create a second service from the same GitHub repo,
 and name it `backup`:
 
 1. **Settings → Deploy → Custom Start Command:** `bash daily.sh`. This makes the
-   backup, then updates the unchecked names and curators.
+   backup, then updates the unchecked names, curators and
+   leaderboard.
 2. **Settings → Deploy → Cron Schedule:** `0 18 * * *` (18:00 UTC, 3:00 in Japan)
 3. Leave the health check path empty, and don't give it a public address.
 4. **Variables:** refer to those of the Django service, so that there is only one
@@ -149,6 +150,6 @@ database on your own computer.
 6. Anything saved after the backup is lost. If a ballot was open, ask members who
    voted since then to vote again.
 7. Run `/app/.venv/bin/python manage.py update_names`, then the same with
-   `update_curators`. The unchecked names and curators are not in the backup,
+   `update_curators` and `update_activity`. The unchecked names and curators are not in the backup,
    because they are copies of data from elsewhere.
 8. Delete the old database and its volume once everything works.
