@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Curator applications — PPG Members Portal{% endblock %}
+
+{% block content %}
+<h1>Curator applications</h1>
+
+<h2>To review</h2>
+{% for application in pending %}
+{% include "curation/_application.html" %}
+{% empty %}
+<p>No applications are waiting for review.</p>
+{% endfor %}
+
+{% if to_set_up %}
+<h2>Accepted, rights not set up yet</h2>
+<p>For each application:</p>
+<ol>
+  <li>Open each taxon in Rhakhis and add the person as a curator. They must have
+    logged in to Rhakhis at least once.</li>
+  <li>Send them the message below.</li>
+</ol>
+<p>The application moves to “Done” after the next daily update from Rhakhis.</p>
+{% for application in to_set_up %}
+{% include "curation/_application.html" %}
+{% endfor %}
+{% endif %}
+
+{% if done %}
+<h2>Done</h2>
+{% for application in done %}
+{% include "curation/_application.html" %}
+{% endfor %}
+{% endif %}
+{% endblock %}

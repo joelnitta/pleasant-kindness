@@ -3,6 +3,15 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path('curators/apply/', views.apply, name='apply_as_curator'),
+    path(
+        'staff/curators/', views.manage_applications,
+        name='manage_applications',
+    ),
+    path(
+        'staff/curators/<int:pk>/', views.decide_application,
+        name='decide_application',
+    ),
     path('my-genera/', views.my_genera, name='my_genera'),
     path('unchecked/', views.unchecked_names, name='unchecked_names'),
     path(

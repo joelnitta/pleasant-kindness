@@ -146,6 +146,20 @@ People who can edit a whole class or phylum in Rhakhis are PPG administrators.
 They are never listed as curators, even if they are also assigned something
 smaller, but **My genera** shows them everything they can edit.
 
+## Curator applications
+
+Members apply under **Members → Become a curator**. Staff who can change curator
+applications (superusers can) get an email for each new one, and review them under
+**Staff → Review curator applications**:
+
+1. **Accept** or **decline** it. You can undo this.
+2. If you accepted it, add the person as a curator of each taxon in Rhakhis. The
+   site cannot do this for you.
+3. Send the applicant the message shown. The site does not email applicants.
+
+After the next daily update, an accepted application moves to **Done** by itself
+once the person can edit all of the taxa in Rhakhis.
+
 ## Beginner Local Login Test
 
 Use this checklist to test everything locally.
