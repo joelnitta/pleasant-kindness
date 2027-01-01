@@ -1,73 +1,148 @@
 # Database backups
 
-Members, accounts and votes exist only in the Railway Postgres database. Railway
-can back it up on a schedule, but on the Hobby plan **this is off until you turn
-it on**.
+Members, accounts and votes exist only in the Railway Postgres database.
+Railway's own backups need its Pro plan, so this project makes its own:
 
-## Turn on backups (once)
+- Once a day, `manage.py backup_database` saves a copy to a private Cloudflare R2
+  bucket.
+- The copy is encrypted. The server has only the **public** key, so it can write
+  backups but not read them. Opening one needs the **secret** key.
+- Each day, GitHub checks that there is a recent backup and emails the repo owner
+  if there isn't.
 
-1. In Railway, open the **Postgres** service, then the **Backups** tab.
-2. Turn on all three schedules:
+**If the secret key is lost, the backups are useless.** Keep it in a password
+manager, and give a second coordinator a copy. Anyone who has both the key and a
+backup can see members' details and votes. Never put the key in Railway, GitHub,
+email or chat.
 
-   | Schedule | Kept for |
-   |---|---|
-   | Daily | 6 days |
-   | Weekly | 27 days |
-   | Monthly | 89 days |
+## Set up (once)
 
-3. Create one backup by hand as well, so that there is something to test.
+### 1. Create the key
 
-Backups cost the same per GB as the database's storage, and only for data that
-has changed.
+On your own computer:
 
-## When to make an extra backup by hand
+```bash
+brew install age
+age-keygen
+```
 
-- Just after voting ends, **before finalizing** the ballot
-- Before importing a large member file
+Save both lines it prints in your password manager. The public key starts with
+`age1`, the secret key with `AGE-SECRET-KEY-`.
 
-## Test that a backup works
+### 2. Create the bucket
 
-Do this once after turning backups on, and again every few months. It does not
-touch the live database.
+In Cloudflare, under **R2 object storage**:
 
-1. In the **Backups** tab, choose a backup and **Restore into new service**.
-   Don't choose a plain restore here: that replaces the live database.
-2. Deploy the new service and note its name, e.g. `Postgres-restored-20270101-0200`.
-   Under **Settings → Networking**, copy its private address, which ends in
-   `.railway.internal`.
-3. Open the **Django** service's **Console** and summarize the live database:
+1. Create a bucket, e.g. `ppg-members-backups`. Don't turn on public access.
+2. In the bucket's **Settings**, add an **object lifecycle rule** that deletes
+   objects after **90 days**.
+3. Also there, add a **bucket lock rule** of **30 days**. Nobody can delete or
+   change a backup during that time, even someone who breaks into the server.
+4. Back on the R2 overview, next to **API Tokens**, choose **Manage** and create
+   an account token with **Object Read & Write** for **this bucket only**. Copy
+   the Access Key ID, the Secret Access Key and the endpoint
+   (`https://<account id>.r2.cloudflarestorage.com`).
 
-   ```bash
-   /app/.venv/bin/python manage.py db_summary
+### 3. Connect the site
+
+Add these variables to the Django service in Railway, then deploy:
+
+| Variable | Value |
+|---|---|
+| `BACKUP_PUBLIC_KEY` | The `age1...` key (**not** the secret one) |
+| `BACKUP_BUCKET` | The bucket's name |
+| `BACKUP_ENDPOINT` | The endpoint, without the bucket name |
+| `BACKUP_ACCESS_KEY_ID` | From the API token |
+| `BACKUP_SECRET_ACCESS_KEY` | From the API token |
+
+Make the first backup in the Django service's **Console**:
+
+```bash
+/app/.venv/bin/python manage.py backup_database
+```
+
+It prints the file name and a summary of the contents, without names or votes.
+
+### 4. Run it every day
+
+In the same Railway project, create a second service from the same GitHub repo,
+and name it `backup`:
+
+1. **Settings → Deploy → Custom Start Command:**
+   `/app/.venv/bin/python manage.py backup_database`
+2. **Settings → Deploy → Cron Schedule:** `0 18 * * *` (18:00 UTC, 3:00 in Japan)
+3. Leave the health check path empty, and don't give it a public address.
+4. **Variables:** refer to those of the Django service, so that there is only one
+   copy. If that service is named `django-starter-template`:
+
+   ```
+   SECRET_KEY=${{django-starter-template.SECRET_KEY}}
+   PGDATABASE=${{django-starter-template.PGDATABASE}}
+   PGUSER=${{django-starter-template.PGUSER}}
+   PGPASSWORD=${{django-starter-template.PGPASSWORD}}
+   PGHOST=${{django-starter-template.PGHOST}}
+   PGPORT=${{django-starter-template.PGPORT}}
+   BACKUP_PUBLIC_KEY=${{django-starter-template.BACKUP_PUBLIC_KEY}}
+   BACKUP_BUCKET=${{django-starter-template.BACKUP_BUCKET}}
+   BACKUP_ENDPOINT=${{django-starter-template.BACKUP_ENDPOINT}}
+   BACKUP_ACCESS_KEY_ID=${{django-starter-template.BACKUP_ACCESS_KEY_ID}}
+   BACKUP_SECRET_ACCESS_KEY=${{django-starter-template.BACKUP_SECRET_ACCESS_KEY}}
    ```
 
-4. Do the same for the restored copy, using the address from step 2:
+   If you rename the Django service, update these.
+
+### 5. Turn on the daily check
+
+In the GitHub repo, go to **Settings → Secrets and variables → Actions →
+Variables** and add `SITE_URL` with the site's address, such as
+`https://example.up.railway.app` (no slash at the end). Then open **Actions →
+Check backups → Run workflow** to try it.
+
+GitHub stops scheduled checks in public repos after 60 days without activity,
+and emails a warning first. Follow the link in that email to keep it running.
+
+## Make an extra backup
+
+Run the `backup_database` command in the Django service's Console:
+
+- after voting ends, **before finalizing** a ballot
+- before importing a large member file
+
+## Test a backup
+
+Do this after setting up, and again every few months. It uses a temporary
+database on your own computer.
+
+1. Download a backup from the bucket in Cloudflare.
+2. In the project folder, with the virtual environment active:
 
    ```bash
-   PGHOST=the-restored-address.railway.internal /app/.venv/bin/python manage.py db_summary
+   ./check_backup.sh ~/Downloads/ppg-members-....json.gz.age
    ```
 
-5. Compare them. The `Database` line should differ, which shows that you really
-   looked at the copy. The rest should match, apart from changes made since the
-   backup.
-6. Delete the restored service **and its volume**. They contain members' personal
-   data and votes. Check the name carefully, so that you don't delete the live
-   `Postgres`.
+3. Paste the secret key when asked. Nothing appears as you paste.
+4. Compare the summary with the one in the log of that backup, or with the live
+   site's (`/app/.venv/bin/python manage.py db_summary` in the Console). Only the
+   `Database` line should differ, apart from changes made since the backup.
+5. Delete the downloaded file.
 
 ## Recover after a problem
 
 1. Tell members that voting is paused, if a ballot is open.
-2. Test the newest good backup with the steps above, stopping before step 6.
-3. In the **Backups** tab of the live `Postgres`, choose **Restore** on that
-   backup, then **Deploy**. Railway keeps the previous volume in the project,
-   unattached.
-4. Run `db_summary` on the live database and check the site.
-5. Anything saved after the backup is lost. If a ballot was open, ask members
-   who voted since then to vote again.
-6. Delete the test service and the old volume once everything works.
+2. In Railway, add a **new** Postgres database. Don't delete the old one yet.
+3. Point the Django service's `PG...` variables at the new database and deploy.
+   This creates empty tables.
+4. In the Django service's Console:
 
-## What this does not cover
+   ```bash
+   /app/.venv/bin/python manage.py restore_backup latest
+   ```
 
-These backups are inside Railway. Wiping the volume deletes them, and they may
-not survive deleting the database or project, or losing the Railway account.
-Results that have been posted to GitHub are safe there.
+   Paste the secret key when asked. It is not stored. The command refuses to run
+   if the database already has data. To use an older backup, give its name
+   instead of `latest`.
+5. Compare the summary with the backup's, and check the site. Passwords work as
+   before, but everyone has to log in again.
+6. Anything saved after the backup is lost. If a ballot was open, ask members who
+   voted since then to vote again.
+7. Delete the old database and its volume once everything works.
