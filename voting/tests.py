@@ -1,10 +1,12 @@
 from datetime import date, datetime, timedelta, timezone as dt_timezone
+from io import StringIO
 from unittest.mock import Mock, patch
 
 import requests
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.test import SimpleTestCase, TestCase
@@ -401,3 +403,26 @@ class StaffTests(VotingTestCase):
         for choice in ['yes', 'no']:
             self.assertNotContains(page, f'>{choice}<')
             self.assertNotContains(page, f'choice={choice}')
+
+
+class DatabaseSummaryTests(VotingTestCase):
+    def summary(self):
+        out = StringIO()
+        call_command('db_summary', stdout=out)
+        return out.getvalue()
+
+    def test_empty_database(self):
+        self.assertIn('Last vote saved: none', self.summary())
+
+    def test_counts_without_names_or_choices(self):
+        ballot = self.make_ballot()
+        self.at(FEBRUARY)
+        self.vote(ballot, self.make_member('Zephyrine'), 'abstain', 'abstain')
+        text = self.summary()
+        self.assertIn('Votes stored: 2', text)
+        self.assertIn(
+            'PPG Ballot 29 (February 2027, published): 2 proposals, 1 voters',
+            text,
+        )
+        for secret in ['zephyrine', 'abstain']:
+            self.assertNotIn(secret, text.lower())
