@@ -1,9 +1,10 @@
 """Read taxonomic proposals from the public PPG GitHub repository."""
 import logging
-import os
 from datetime import datetime
 
 import requests
+
+from members.github import github_headers
 
 logger = logging.getLogger(__name__)
 
@@ -17,19 +18,13 @@ class GitHubError(Exception):
 
 def fetch_proposals(month):
     """Open proposals submitted in the given month (UTC), oldest first."""
-    headers = {'Accept': 'application/vnd.github+json'}
-    # Optional: avoids the low rate limit for anonymous requests.
-    token = os.environ.get('GITHUB_TOKEN', '').strip()
-    if token:
-        headers['Authorization'] = f'Bearer {token}'
-
     url = ISSUES_URL
     params = {'state': 'open', 'labels': LABEL, 'per_page': 100}
     issues = []
     try:
         while url:
             response = requests.get(
-                url, params=params, headers=headers, timeout=10
+                url, params=params, headers=github_headers(), timeout=10
             )
             response.raise_for_status()
             issues += response.json()

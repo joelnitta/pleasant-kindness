@@ -68,6 +68,12 @@ def settings(request):
         details_form.instance.details_edited_at = timezone.now()
         details_form.save()
         messages.success(request, 'Your details have been saved.')
+        if details_form.github_unchecked:
+            messages.warning(
+                request,
+                'GitHub did not answer, so we could not check your GitHub '
+                'username. Please make sure that it is spelled correctly.',
+            )
         return redirect('settings')
     if action == 'cancel':
         if pending:

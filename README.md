@@ -118,7 +118,8 @@ Nobody, including staff, can see individual votes on the site. They are linked
 to members in the database so that people can change them, so keep database
 access limited.
 
-GitHub limits anonymous requests. If creating a draft often fails, set
+GitHub limits anonymous requests. If creating a draft often fails, or GitHub
+usernames in **Settings** often can't be checked, set
 `GITHUB_TOKEN` to a token with no permissions (public read access is enough).
 
 ## Unchecked names
