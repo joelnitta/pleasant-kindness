@@ -57,9 +57,16 @@ class DetailsForm(forms.ModelForm):
                   'you log in to Rhakhis with.',
     )
 
+    # Long enough for a full https://github.com/... address.
+    github_username = forms.CharField(
+        label='GitHub username', max_length=80, required=False,
+        help_text='The account you use to discuss proposals in the PPG '
+                  'repository. For example, fern-frond.',
+    )
+
     class Meta:
         model = Member
-        fields = ['orcid', 'institution', 'other_institutions', 'country']
+        fields = ['orcid', 'github_username', 'institution', 'other_institutions', 'country']
         labels = {
             'institution': 'Primary institution',
             'other_institutions': 'Other institutions',
@@ -76,6 +83,19 @@ class DetailsForm(forms.ModelForm):
     def clean_orcid(self):
         value = self.cleaned_data['orcid']
         return clean_orcid(value, self.instance) if value else ''
+
+    def clean_github_username(self):
+        value = self.cleaned_data['github_username']
+        name = re.sub(
+            r'^(https?://)?(www\.)?github\.com/|^@', '', value, flags=re.I
+        ).rstrip('/')
+        others = Member.objects.exclude(pk=self.instance.pk)
+        if name and others.filter(github_username__iexact=name).exists():
+            raise forms.ValidationError(
+                'Another member already uses this GitHub username. Please '
+                'contact a coordinator if it is yours.'
+            )
+        return name
 
     def clean_other_institutions(self):
         lines = self.cleaned_data['other_institutions'].splitlines()

@@ -18,7 +18,7 @@ class MemberAdmin(admin.ModelAdmin):
     list_filter = [
         'is_active', ('user', admin.EmptyFieldListFilter), 'country',
     ]
-    search_fields = ['first_name', 'last_name', 'emails__email', 'orcid']
+    search_fields = ['first_name', 'last_name', 'emails__email', 'orcid', 'github_username']
     autocomplete_fields = ['user']
     readonly_fields = ['details_edited_at']
     inlines = [MemberEmailInline]
