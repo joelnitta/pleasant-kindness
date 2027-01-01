@@ -138,6 +138,18 @@ class ApplicationTests(CurationTestCase):
         self.assertTrue(application.is_pending)
         self.assertIsNone(application.decided_by)
 
+    def test_staff_page_shows_applications_to_reviewers_only(self):
+        self.send()
+        reason = self.member.curator_applications.get().reason
+        staff = get_user_model().objects.create_user('staff', is_staff=True)
+        self.client.force_login(staff)
+        page = self.client.get('/staff/')
+        self.assertNotContains(page, 'Curator applications')
+        self.assertNotIn('pending', page.context)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(
+            self.client.get('/staff/').context['pending'][0].reason, reason)
+
     def test_access(self):
         self.send()
         pk = CuratorApplication.objects.get().pk

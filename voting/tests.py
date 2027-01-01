@@ -248,6 +248,19 @@ class VoteTests(VotingTestCase):
         self.post_vote(self.ballot, 'yes', 'maybe')
         self.assertFalse(Vote.objects.exists())
 
+    def test_list_shows_what_to_do(self):
+        self.at(FEBRUARY)
+        url = reverse('ballot_list')
+        self.vote(self.ballot, self.make_member('moss'), 'yes', 'yes')
+        self.assertContains(self.client.get(url), "You haven't voted yet")
+        self.vote(self.ballot, self.member, 'yes', 'no')
+        self.assertContains(self.client.get(url), 'You have voted')
+        self.at(MARCH)
+        self.assertContains(self.client.get(url), 'Result pending')
+        services.finalize(self.ballot)
+        ballot, = self.client.get(url).context['past']
+        self.assertEqual(ballot.passed, 1)
+
     def test_only_active_members_can_vote(self):
         self.at(FEBRUARY)
         self.member.is_active = False

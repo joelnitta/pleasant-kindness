@@ -186,8 +186,8 @@ def reviewer_required(view):
     return login_required(permitted(view))
 
 
-@reviewer_required
-def manage_applications(request):
+def sorted_applications():
+    """All applications, with what reviewers need, by what has to be done."""
     available = applications.available_taxa()
     index = CuratorIndex()
     pending, to_set_up, done = [], [], []
@@ -210,9 +210,14 @@ def manage_applications(request):
             to_set_up.append(application)
         else:
             done.append(application)
-    return render(request, 'curation/manage_applications.html', {
-        'pending': pending, 'to_set_up': to_set_up, 'done': done,
-    })
+    return {'pending': pending, 'to_set_up': to_set_up, 'done': done}
+
+
+@reviewer_required
+def manage_applications(request):
+    return render(
+        request, 'curation/manage_applications.html', sorted_applications()
+    )
 
 
 @require_POST

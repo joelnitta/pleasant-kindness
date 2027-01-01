@@ -15,11 +15,18 @@ from .github import GitHubError
 from .models import Ballot
 
 
+@never_cache
 @member_required
 def ballot_list(request):
-    ballots = list(Ballot.objects.exclude(status=Ballot.Status.DRAFT))
+    ballots = list(
+        Ballot.objects.exclude(status=Ballot.Status.DRAFT)
+        .prefetch_related('proposals')
+    )
+    open_ballots = [b for b in ballots if b.is_open]
+    for ballot in open_ballots:
+        ballot.has_voted = ballot.has_vote_of(request.member)
     return render(request, 'voting/ballot_list.html', {
-        'open_ballots': [b for b in ballots if b.is_open],
+        'open_ballots': open_ballots,
         'upcoming': [b for b in ballots if b.is_upcoming],
         'past': [b for b in ballots if b.is_closed or b.is_finalized],
     })

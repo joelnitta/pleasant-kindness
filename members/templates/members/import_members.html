@@ -3,7 +3,8 @@
 {% block title %}Import Members — PPG Members Portal{% endblock %}
 
 {% block content %}
-<h1>Import Members</h1>
+<p><a href="{% url 'staff_dashboard' %}">Back to Staff</a></p>
+<h1>Import members</h1>
 
 {% if plan %}
 <h2>Preview</h2>
@@ -89,5 +90,4 @@
   {{ form.as_p }}
   <button type="submit">Preview</button>
 </form>
-<p><a href="{% url 'staff_dashboard' %}">Back to the staff dashboard</a></p>
 {% endblock %}

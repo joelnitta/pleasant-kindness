@@ -7,11 +7,13 @@ from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 
+from backups.models import BackupRecord
 from curation.applications import REVIEW_PERMISSION
 from curation.models import Curator, CuratorApplication
-from curation.views import genera_of
+from curation.views import genera_of, sorted_applications
 from members.access import get_active_member
-from voting.models import Ballot, Vote
+from members.models import Member
+from voting.models import Ballot
 
 
 @never_cache
@@ -34,17 +36,13 @@ def home_context(user):
     if member:
         context["open_ballots"] = [b for b in ballots if b.is_open]
         for ballot in context["open_ballots"]:
-            # Only whether this member has voted, never how.
-            ballot.has_voted = Vote.objects.filter(
-                member=member, proposal__ballot=ballot
-            ).exists()
+            ballot.has_voted = ballot.has_vote_of(member)
         context["upcoming"] = [b for b in ballots if b.is_upcoming]
         results = [b for b in ballots if b.is_finalized and not b.is_test]
         if results:
-            proposals = results[0].proposals.all()
             context["latest_result"] = results[0]
-            context["proposals"] = len(proposals)
-            context["passed"] = sum(p.passes for p in proposals)
+            context["proposals"] = results[0].proposals.count()
+            context["passed"] = results[0].passed
         curator = member.orcid and Curator.objects.filter(
             orcid=member.orcid
         ).first()
@@ -83,4 +81,13 @@ def members(request):
 def staff_dashboard(request):
     if not request.user.is_staff:
         return HttpResponseForbidden("Staff access required.")
-    return render(request, "staff_dashboard.html")
+    members = Member.objects.filter(is_active=True)
+    context = {
+        "active": members.count(),
+        "with_account": members.filter(user__isnull=False).count(),
+        "last_backup": BackupRecord.objects.first(),
+        "ballots": Ballot.objects.exclude(status=Ballot.Status.FINALIZED),
+    }
+    if request.user.has_perm(REVIEW_PERMISSION):
+        context.update(sorted_applications())
+    return render(request, "staff_dashboard.html", context)
