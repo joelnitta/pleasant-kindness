@@ -4,75 +4,88 @@
 {% block title %}Unchecked names — PPG Members Portal{% endblock %}
 
 {% block content %}
-<h1>Unchecked names</h1>
+{% include "curation/_tabs.html" with tab="names" %}
 {% if not update %}
 <p>There is no data yet. Please come back later.</p>
 {% else %}
-<p>These names are in Rhakhis, but no curator has decided yet what to do with
-  them. Curators can open a name in Rhakhis and mark it as accepted, a synonym,
-  deprecated and so on.</p>
-<p><strong>{{ total|intcomma }}</strong> names are unchecked.
-  <strong>{{ new|intcomma }}</strong> of them are new, which means that they were
-  added in the last {{ new_days }} days.</p>
-<p>Updated daily from the PPG data. Last change in the data:
-  {{ update.data_date|date:"j F Y" }}.</p>
+<p><strong>{{ total|intcomma }}</strong> names are waiting for a curator to check
+  them, and <strong>{{ new|intcomma }}</strong> of them are new.
+  {% if without_curator %}{{ without_curator }} {{ without_curator|pluralize:"genus has,genera have" }} no curator yet.{% endif %}</p>
 
-<p>Are you a curator? See <a href="{% url 'my_genera' %}">your own genera</a>. You can also
-  see who has been active on the <a href="{% url 'leaderboard' %}">leaderboard</a>.</p>
-<p>Select a column heading to sort by it, and again to reverse the order.</p>
+<form class="filters" id="filters" role="search" hidden>
+  <div class="search">
+    <label for="search">Search</label>
+    <input id="search" type="search" placeholder="Genus, family or curator" autocomplete="off">
+  </div>
+  <label class="chip"><input type="checkbox" id="only-new"> Has new names</label>
+  <label class="chip"><input type="checkbox" id="only-without"> No curator</label>
+  {% if other %}<label class="chip"><input type="checkbox" id="show-older"> Older genus names</label>{% endif %}
+</form>
 
-<h2>Accepted genera</h2>
-<p>{{ accepted|length }} genera have unchecked names.
-  {% if without_curator %}{{ without_curator }} of them {{ without_curator|pluralize:"has,have" }} no curator yet.{% endif %}
-  Only the curators closest to each genus are shown; open a genus to see all
-  of its curators.
-  {% if other %}Older genus names are <a href="#older">listed below</a>.{% endif %}</p>
-<div class="table-wrap">
-  <table class="sortable">
-    <thead>
-      <tr><th>Genus</th><th>Family</th><th>Curators</th><th class="number" aria-sort="descending">New</th><th class="number">Total</th></tr>
-    </thead>
-    <tbody>
-      {% for row in accepted %}
-      <tr>
-        <td><a href="{% url 'unchecked_genus' row.genus_name %}"><i>{{ row.genus_name }}</i></a></td>
-        <td>{{ row.genus.family }}</td>
-        {% with curators=row.level.curators|join:"; " %}
-        <td data-sort="{{ curators }}">{% if row.level %}{{ curators }}{% if row.level.rank != "genus" %}
-          ({{ row.level.rank }} {{ row.level.name }}){% endif %}{% else %}No curator yet{% endif %}</td>
-        {% endwith %}
-        <td>{{ row.new }}</td>
-        <td>{{ row.total }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
+<details>
+  <summary>About this list</summary>
+  <p>These names are in Rhakhis, but no curator has decided yet what to do with
+    them. Curators can open a name in Rhakhis and mark it as accepted, a synonym,
+    deprecated and so on. New names were added in the last {{ new_days }} days.</p>
+  <p>Only the curators closest to each genus are shown; open a genus to see all of
+    its curators. Select a column heading to sort by it, and again to reverse the
+    order.</p>
+  <p>Updated daily from the PPG data. Last change in the data:
+    {{ update.data_date|date:"j F Y" }}.</p>
+</details>
+<p class="muted" id="count" role="status"></p>
+
+<section id="accepted">
+  <div class="table-wrap">
+    <table class="sortable">
+      <thead>
+        <tr><th>Genus</th><th class="number" aria-sort="descending">New</th><th class="number">Unchecked</th><th>Family</th><th>Curators</th></tr>
+      </thead>
+      <tbody>
+        {% for row in accepted %}
+        <tr>
+          <td><a href="{% url 'unchecked_genus' row.genus_name %}"><i>{{ row.genus_name }}</i></a></td>
+          {% include "curation/_new.html" with new=row.new %}
+          <td class="number">{{ row.total }}</td>
+          <td>{{ row.genus.family }}</td>
+          {% with curators=row.level.curators|join:"; " %}
+          <td data-sort="{{ curators }}">{% if row.level %}{{ curators }}{% if row.level.rank != "genus" %}
+            <span class="muted">({{ row.level.rank }} {{ row.level.name }})</span>{% endif %}{% else %}<span class="tag none">No curator yet</span>{% endif %}</td>
+          {% endwith %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 
 {% if other %}
-<h2 id="older">Older genus names</h2>
-<p>{{ other_total|intcomma }} names use a genus name that PPG does not accept, so
-  they have no clear curator. Any curator of the right group can take them. The
-  genus that each one is now a synonym of is a hint only, because its species may
-  belong to several genera.</p>
-<div class="table-wrap">
-  <table class="sortable">
-    <thead>
-      <tr><th>Genus name</th><th>Now a synonym of</th><th class="number" aria-sort="descending">New</th><th class="number">Total</th></tr>
-    </thead>
-    <tbody>
-      {% for row in other %}
-      <tr>
-        <td><a href="{% url 'unchecked_genus' row.genus_name %}"><i>{{ row.genus_name }}</i></a></td>
-        <td data-sort="{{ row.genus|default:"" }}">{% if row.genus %}<i>{{ row.genus }}</i>{% else %}Not known{% endif %}</td>
-        <td>{{ row.new }}</td>
-        <td>{{ row.total }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
+<section id="older">
+  <h2>Older genus names</h2>
+  <p>{{ other_total|intcomma }} names use a genus name that PPG does not accept, so
+    they have no clear curator. Any curator of the right group can take them. The
+    genus that each one is now a synonym of is a hint only, because its species may
+    belong to several genera.</p>
+  <div class="table-wrap">
+    <table class="sortable">
+      <thead>
+        <tr><th>Genus name</th><th class="number" aria-sort="descending">New</th><th class="number">Unchecked</th><th>Now a synonym of</th></tr>
+      </thead>
+      <tbody>
+        {% for row in other %}
+        <tr>
+          <td><a href="{% url 'unchecked_genus' row.genus_name %}"><i>{{ row.genus_name }}</i></a></td>
+          {% include "curation/_new.html" with new=row.new %}
+          <td class="number">{{ row.total }}</td>
+          <td data-sort="{{ row.genus|default:"" }}">{% if row.genus %}<i>{{ row.genus }}</i>{% else %}Not known{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endif %}
+<script src="{% static 'curation/filter.js' %}"></script>
 {% endif %}
 <script src="{% static 'curation/sort.js' %}"></script>
 {% endblock %}

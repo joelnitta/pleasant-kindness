@@ -4,7 +4,7 @@
 {% block title %}Leaderboard — PPG Members Portal{% endblock %}
 
 {% block content %}
-<h1>Leaderboard</h1>
+{% include "curation/_tabs.html" with tab="leaderboard" %}
 <p>Thank you to everyone who keeps the PPG data up to date! This page covers the
   last 12 months and is updated daily.</p>
 
@@ -19,9 +19,9 @@
       {% for row in rows %}
       <tr>
         <td>{{ row.curator }}</td>
-        <td>{{ row.resolved }}</td>
-        <td>{{ row.year }}</td>
-        <td>{{ row.month }}</td>
+        <td class="number">{{ row.resolved }}</td>
+        <td class="number">{{ row.year }}</td>
+        <td class="number">{{ row.month }}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -67,8 +67,8 @@
       {% for genus in genera %}
       <tr>
         <td><a href="{% url 'unchecked_genus' genus.name %}"><i>{{ genus.name }}</i></a></td>
-        <td>{{ genus.resolved }}</td>
-        <td>{{ genus.unchecked }}</td>
+        <td class="number">{{ genus.resolved }}</td>
+        <td class="number">{{ genus.unchecked }}</td>
       </tr>
       {% endfor %}
     </tbody>

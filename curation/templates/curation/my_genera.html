@@ -4,7 +4,7 @@
 {% block title %}My genera — PPG Members Portal{% endblock %}
 
 {% block content %}
-<h1>My genera</h1>
+{% include "curation/_tabs.html" with tab="mine" %}
 
 {% if not request.member.orcid %}
 <p>If you are a PPG curator, enter your ORCID iD to see the genera that you can
@@ -20,23 +20,27 @@
 <p>You can edit {{ rows|length }} {{ rows|length|pluralize:"genus,genera" }} in
   Rhakhis. They have <strong>{{ total|intcomma }}</strong> unchecked
   name{{ total|pluralize }}, and <strong>{{ new|intcomma }}</strong> of them
-  {{ new|pluralize:"was,were" }} added in the last {{ new_days }} days.</p>
-<p>“Older names” are unchecked names in older genera that are now synonyms of this
-  genus. Some of them may belong here. Select a column heading to sort by it.</p>
+  {{ new|pluralize:"is,are" }} new.</p>
+<details>
+  <summary>About this list</summary>
+  <p>New names were added in the last {{ new_days }} days. “Older names” are
+    unchecked names in older genera that are now synonyms of this genus. Some of
+    them may belong here. Select a column heading to sort by it.</p>
+</details>
 <div class="table-wrap">
   <table class="sortable">
     <thead>
-      <tr><th>Genus</th><th>Family</th><th>Assigned through</th><th class="number" aria-sort="descending">New</th><th class="number">Total</th><th class="number">Older names</th></tr>
+      <tr><th>Genus</th><th class="number" aria-sort="descending">New</th><th class="number">Unchecked</th><th class="number">Older names</th><th>Family</th><th>Assigned through</th></tr>
     </thead>
     <tbody>
       {% for row in rows %}
       <tr>
         <td><a href="{% url 'unchecked_genus' row.genus.name %}"><i>{{ row.genus }}</i></a></td>
+        {% include "curation/_new.html" with new=row.new %}
+        <td class="number">{{ row.total }}</td>
+        <td class="number">{{ row.older }}</td>
         <td>{{ row.genus.family }}</td>
         <td>{{ row.through }}</td>
-        <td>{{ row.new }}</td>
-        <td>{{ row.total }}</td>
-        <td>{{ row.older }}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -50,7 +54,5 @@
   {{ form.as_p }}
   <button type="submit">Save</button>
 </form>
-<p><a href="{% url 'apply_as_curator' %}">Apply to curate {% if curator %}more taxa{% else %}a genus or family{% endif %}</a></p>
-<p><a href="{% url 'unchecked_names' %}">All unchecked names</a></p>
 <script src="{% static 'curation/sort.js' %}"></script>
 {% endblock %}
