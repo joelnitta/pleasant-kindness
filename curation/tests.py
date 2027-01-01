@@ -11,7 +11,7 @@ from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
-from members.models import Member
+from members.models import Member, MemberEmail
 
 from . import importer
 from .curators import CuratorIndex
@@ -274,6 +274,7 @@ class PageTests(CurationTestCase):
         rows = [(r['genus_name'], r['new'], r['total'])
                 for r in context['accepted']]
         self.assertEqual(rows, [('Davallia', 1, 2), ('Tectaria', 0, 1)])
+        self.assertContains(response, f'href="/curators/{ZOE}/"')
         self.assertEqual(
             [r['genus_name'] for r in context['other']],
             ['Aspidium', 'Humata', 'Mystery'],
@@ -293,12 +294,21 @@ class PageTests(CurationTestCase):
     def test_tabs(self):
         self.update()
         for url in ['/unchecked/', '/unchecked/Davallia/', '/my-genera/',
-                    '/leaderboard/', '/curators/apply/']:
+                    '/curators/', f'/curators/{ZOE}/', '/leaderboard/', '/curators/apply/']:
             with self.subTest(url):
                 response = self.client.get(url)
                 self.assertContains(response, 'class="tabs"', count=1)
                 # The menu item and the tab.
                 self.assertContains(response, 'aria-current', count=2)
+
+    def test_genera_without_unchecked_names_come_last(self):
+        self.files[importer.NAMES_URL] = [
+            taxon(8, 'Abacopteris', 'genus', 'accepted'), *NAMES]
+        self.update()
+        context = self.client.get('/unchecked/').context
+        self.assertEqual(
+            [(r['genus_name'], r['total']) for r in context['accepted']],
+            [('Davallia', 2), ('Tectaria', 1), ('Abacopteris', 0)])
 
     def test_overview_uses_few_queries(self):
         self.update()
@@ -358,3 +368,68 @@ class PageTests(CurationTestCase):
     def test_not_a_curator(self):
         self.update()
         self.assertContains(self.set_orcid(ROSE), 'No PPG curator')
+
+
+class CuratorPageTests(CurationTestCase):
+    def setUp(self):
+        super().setUp()
+        self.update()
+        self.zoe = Member.objects.create(
+            first_name='Zoë', last_name='Fern', orcid=ZOE, country='Japan',
+            institution='Fern <b>House</b>')
+        MemberEmail.objects.create(member=self.zoe, email='zoe+x@example.org')
+        self.client.force_login(get_user_model().objects.create_user('kim'))
+        Member.objects.create(
+            first_name='Kim', last_name='Moss',
+            user=get_user_model().objects.get(username='kim'))
+
+    def test_members_only(self):
+        Member.objects.filter(first_name='Kim').delete()
+        for url in ['/curators/', f'/curators/{ZOE}/']:
+            response = self.client.get(url)
+            self.assertNotContains(response, 'zoe+x', status_code=403)
+        self.client.logout()
+        for url in ['/curators/', f'/curators/{ZOE}/']:
+            self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_list(self):
+        response = self.client.get('/curators/')
+        ann, zoe = response.context['rows']
+        self.assertEqual(ann['taxa'], [{'name': 'Davalliaceae', 'rank': 'family'}])
+        self.assertEqual(ann['address'], '')
+        self.assertEqual(zoe['address'], 'zoe+x@example.org')
+        # Davallia has a curator of its own, so it does not lead to Ann.
+        self.assertEqual(ann['search'], 'Davalliaceae')
+        self.assertEqual(zoe['search'], 'Davallia Davalliaceae')
+        self.assertContains(response, 'type="checkbox"', count=1)
+        self.assertContains(response, 'Fern &lt;b&gt;House')
+
+    def test_family_curator_is_found_by_genera_without_their_own(self):
+        Curator.objects.get(orcid=ZOE).delete()
+        row, = self.client.get('/curators/').context['rows']
+        self.assertEqual(row['search'], 'Davallia Davalliaceae')
+
+    def test_contact_page(self):
+        response = self.client.get(f'/curators/{ZOE}/')
+        self.assertContains(response, 'href="mailto:zoe%2Bx@example.org"')
+        self.assertContains(response, 'Japan')
+        response = self.client.get(f'/curators/{ANN}/')
+        self.assertContains(response, 'no email address')
+        self.assertContains(response, '/unchecked/Davallia/')
+
+    def test_inactive_members_cannot_be_contacted(self):
+        self.zoe.is_active = False
+        self.zoe.save()
+        for url in ['/curators/', f'/curators/{ZOE}/']:
+            self.assertNotContains(self.client.get(url), 'zoe+x')
+
+    def test_administrators_and_unknown_people_have_no_page(self):
+        Curator.objects.filter(orcid=ANN).update(is_administrator=True)
+        self.assertNotContains(self.client.get('/curators/'), 'Ann Moss')
+        for orcid in [ANN, ROSE]:
+            self.assertEqual(
+                self.client.get(f'/curators/{orcid}/').status_code, 404)
+
+    def test_list_uses_few_queries(self):
+        with self.assertNumQueries(10):
+            self.client.get('/curators/')

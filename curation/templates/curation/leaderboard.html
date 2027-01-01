@@ -18,7 +18,7 @@
     <tbody>
       {% for row in rows %}
       <tr>
-        <td>{{ row.curator }}</td>
+        <td><a href="{{ row.curator.get_absolute_url }}">{{ row.curator }}</a></td>
         <td class="number">{{ row.resolved }}</td>
         <td class="number">{{ row.year }}</td>
         <td class="number">{{ row.month }}</td>

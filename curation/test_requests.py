@@ -10,9 +10,10 @@ from django.test import SimpleTestCase
 from members.models import Member, MemberEmail
 from voting.github import GitHubError
 
+from .curators import address_of
 from .importer import find_genera
 from .models import RequestNotice, TaxonomicRequest
-from .taxonomic_requests import address_of, fetch_requests, read_sections
+from .taxonomic_requests import fetch_requests, read_sections
 from .tests import ANN, NAMES, ZOE, CurationTestCase, taxon
 
 URL = '/staff/requests/'

@@ -24,6 +24,9 @@
 <p>Please use the same address here and for the <strong>ourppg</strong> Google
   Group, where PPG sends its announcements. If you change it here, we will tell
   PPG staff, so that they can update the group.</p>
+<p>If you are a curator, other members can see your email address, institutions and
+  country under <a href="{% url 'curators' %}">Curators</a>, so that they can
+  contact you with questions. They are never shown to the public.</p>
 {% if pending %}
 <form class="card" method="post">
   {% csrf_token %}

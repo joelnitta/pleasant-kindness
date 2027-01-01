@@ -4,6 +4,8 @@ from . import views
 
 urlpatterns = [
     path('curators/apply/', views.apply, name='apply_as_curator'),
+    path('curators/', views.curators, name='curators'),
+    path('curators/<str:orcid>/', views.curator, name='curator'),
     path(
         'staff/curators/', views.manage_applications,
         name='manage_applications',

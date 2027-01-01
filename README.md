@@ -124,8 +124,8 @@ usernames in **Settings** often can't be checked, set
 
 ## Unchecked names
 
-Members can see which names in Rhakhis still need a curator's decision, by genus,
-under **Unchecked names**. Curators who add their ORCID iD see their own genera
+Members can see all genera, and which names in Rhakhis still need a curator's
+decision, under **All genera**. Curators who add their ORCID iD see their own genera
 under **My genera**. The data is a copy, updated by these commands:
 
 ```bash
@@ -157,6 +157,13 @@ each genus lists all its curators.
 People who can edit a whole class or phylum in Rhakhis are PPG administrators.
 They are never listed as curators, even if they are also assigned something
 smaller, but **My genera** shows them everything they can edit.
+
+### Curators
+
+**Curators** lists everyone who curates something below class level. Members can
+search it by taxon, open a curator to see their contact details, and select
+several to start an email in their own email program. The details come from the
+active member with the same ORCID iD, and only members can see them.
 
 ### Leaderboard
 

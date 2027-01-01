@@ -1,0 +1,1 @@
+{% for curator in curators %}<a href="{{ curator.get_absolute_url }}">{{ curator }}</a>{% if not forloop.last %}; {% endif %}{% endfor %}

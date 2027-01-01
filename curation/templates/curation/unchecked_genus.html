@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{{ genus_name }}: unchecked names — PPG Members Portal{% endblock %}
+{% block title %}{{ genus_name }} — PPG Members Portal{% endblock %}
 
 {% block content %}
 {% include "curation/_tabs.html" with tab="names" current="true" %}
@@ -22,7 +22,7 @@
 <h3>Curators of <i>{{ genus }}</i></h3>
 <ul>
   {% for level in levels %}
-  <li>{{ level.curators|join:"; " }} (curator{{ level.curators|length|pluralize }} of the {{ level.rank }}{% if level.rank != "genus" %} {{ level.name }}{% endif %})</li>
+  <li>{% include "curation/_curators.html" with curators=level.curators %} (curator{{ level.curators|length|pluralize }} of the {{ level.rank }}{% if level.rank != "genus" %} {{ level.name }}{% endif %})</li>
   {% empty %}
   <li>No curator yet</li>
   {% endfor %}

@@ -1,4 +1,5 @@
 // Turn the column headings of each table.sortable into sort buttons.
+// Columns without a heading cannot be sorted.
 // A cell is sorted by its data-sort value, if it has one, or by its text.
 // Headings with the class "number" sort as numbers, with the highest first.
 document.querySelectorAll('table.sortable').forEach((table) => {
@@ -6,6 +7,7 @@ document.querySelectorAll('table.sortable').forEach((table) => {
   const headings = [...table.tHead.rows[0].cells];
 
   headings.forEach((heading, column) => {
+    if (!heading.textContent.trim()) return; // For example, checkboxes.
     const isNumber = heading.classList.contains('number');
     const button = document.createElement('button');
     button.type = 'button';
