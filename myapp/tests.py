@@ -21,6 +21,7 @@ class ProductionSettingsTests(SimpleTestCase):
         names = [
             'DEBUG', 'ALLOWED_HOSTS', 'SECURE_SSL_REDIRECT',
             'SESSION_COOKIE_SECURE', 'CSRF_TRUSTED_ORIGINS',
+            'EMAIL_BACKEND', 'DEFAULT_FROM_EMAIL',
         ]
         code = (
             'import json; from myproject import settings as s; '
@@ -61,6 +62,25 @@ class ProductionSettingsTests(SimpleTestCase):
         self.assertEqual(
             values['CSRF_TRUSTED_ORIGINS'], ['https://ppg.up.railway.app']
         )
+
+    def test_email_uses_resend_when_configured(self):
+        sender = 'PPG <noreply@ppg.example.org>'
+        result = self.load(
+            SECRET_KEY='x' * 50,
+            RESEND_API_KEY='test-key',
+            DEFAULT_FROM_EMAIL=sender,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        values = json.loads(result.stdout)
+        self.assertEqual(
+            values['EMAIL_BACKEND'], 'anymail.backends.resend.EmailBackend'
+        )
+        self.assertEqual(values['DEFAULT_FROM_EMAIL'], sender)
+
+    def test_resend_requires_a_sender_address(self):
+        result = self.load(SECRET_KEY='x' * 50, RESEND_API_KEY='test-key')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('DEFAULT_FROM_EMAIL', result.stderr)
 
 
 class PageAccessTests(TestCase):
@@ -118,6 +138,10 @@ class SignupTests(TestCase):
     def test_listed_email_must_be_verified_before_login(self, _emails):
         self.sign_up('Fern@Example.org')
         self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertTrue(message.subject.startswith('[PPG Members Portal]'))
+        self.assertIn('Pteridophyte Phylogeny Group', message.body)
+        self.assertNotIn('example.com', message.body)
         login = {'login': 'fern@example.org', 'password': PASSWORD}
 
         self.client.post(reverse('account_login'), login)
@@ -129,3 +153,21 @@ class SignupTests(TestCase):
         self.client.post(path)
         self.client.post(reverse('account_login'), login)
         self.assertIn('_auth_user_id', self.client.session)
+
+
+class PasswordResetTests(TestCase):
+    def reset(self, email):
+        return self.client.post(
+            reverse('account_reset_password'), {'email': email}
+        )
+
+    def test_unknown_address_gets_no_email_and_the_same_response(self):
+        get_user_model().objects.create_user(
+            'fern', 'fern@example.org', PASSWORD
+        )
+        known = self.reset('fern@example.org')
+        self.assertEqual(len(mail.outbox), 1)
+        unknown = self.reset('stranger@example.org')
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(known.status_code, unknown.status_code)
+        self.assertEqual(known.url, unknown.url)

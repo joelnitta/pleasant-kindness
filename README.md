@@ -145,6 +145,30 @@ python -c "import secrets; print(secrets.token_urlsafe(50))"
 
 Never set `DEBUG` on Railway. Set the health check path to `/health/`.
 
+### Email
+
+Verification and password reset emails are sent through
+[Resend](https://resend.com). Until this is set up, emails are only printed to
+the deploy log, so members cannot finish signing up.
+
+1. In Resend, add a subdomain of a domain you own (e.g. `ppg.example.org`) and
+   create the DNS records it lists. Wait until it shows as verified.
+2. Create an API key with **sending access** only.
+3. Set these Railway variables and redeploy:
+
+   | Variable | Value |
+   |---|---|
+   | `RESEND_API_KEY` | The API key |
+   | `DEFAULT_FROM_EMAIL` | e.g. `PPG Members Portal <noreply@ppg.example.org>` |
+
+4. Send a test message from the Railway console:
+
+   ```bash
+   /app/.venv/bin/python manage.py sendtestemail you@example.org
+   ```
+
+Resend's free plan allows 100 emails a day, so invite members in batches.
+
 ### Railway Login Fix
 
 If login POSTs fail with a CSRF origin error on Railway, set one of these

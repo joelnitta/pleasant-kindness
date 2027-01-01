@@ -54,7 +54,6 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'django.contrib.sites',
     'allauth',
     'allauth.account',
 ]
@@ -155,21 +154,36 @@ LOGIN_URL = 'account_login'
 LOGIN_REDIRECT_URL = 'members'
 LOGOUT_REDIRECT_URL = 'index'
 
-SITE_ID = 1
-
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
     'allauth.account.auth_backends.AuthenticationBackend',
 ]
 
 ACCOUNT_ADAPTER = 'myapp.adapters.MemberWhitelistAccountAdapter'
+ACCOUNT_FORMS = {'reset_password': 'myapp.forms.MemberResetPasswordForm'}
 ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_LOGIN_METHODS = {'username', 'email'}
 ACCOUNT_SIGNUP_FIELDS = ['username*', 'email*', 'password1*', 'password2*']
 
-EMAIL_BACKEND = os.environ.get(
-    'EMAIL_BACKEND',
-    'django.core.mail.backends.console.EmailBackend',
-)
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@example.com')
+ACCOUNT_EMAIL_SUBJECT_PREFIX = '[PPG Members Portal] '
+# Don't email addresses that have no account: anyone could use the password
+# reset form to send mail to strangers and use up the daily sending limit.
+ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
+
+# Email is sent through Resend's HTTPS API, because Railway blocks SMTP on its
+# Hobby plan. Without an API key, messages are printed to the log instead.
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '').strip()
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', '').strip()
+if RESEND_API_KEY:
+    if not DEFAULT_FROM_EMAIL:
+        raise ImproperlyConfigured(
+            'RESEND_API_KEY is set, so DEFAULT_FROM_EMAIL is required too, '
+            'e.g. PPG Members Portal <noreply@ppg.example.org>'
+        )
+    EMAIL_BACKEND = 'anymail.backends.resend.EmailBackend'
+    # Keep the timeout below gunicorn's 30 seconds.
+    ANYMAIL = {'RESEND_API_KEY': RESEND_API_KEY, 'REQUESTS_TIMEOUT': 10}
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+    DEFAULT_FROM_EMAIL = DEFAULT_FROM_EMAIL or 'noreply@example.com'
