@@ -6,6 +6,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import render
 
+from members.access import member_required
+
 
 def index(request):
     md_path = os.path.join(
@@ -29,7 +31,7 @@ def health_check(request):
     return JsonResponse({"status": "ok"})
 
 
-@login_required
+@member_required
 def members(request):
     return render(request, "members.html")
 

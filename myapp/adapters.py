@@ -1,17 +1,38 @@
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.account.models import EmailAddress
+from allauth.core import context
 from django.core.exceptions import ValidationError
 
-from .member_whitelist import load_allowed_member_emails
+from members.models import MemberEmail, normalize_email
 
 
-class MemberWhitelistAccountAdapter(DefaultAccountAdapter):
+class MemberAccountAdapter(DefaultAccountAdapter):
     def clean_email(self, email):
-        email = super().clean_email(email)
-        normalized_email = email.strip().lower()
+        """Accept only addresses of active members (signup, adding an email)."""
+        email = normalize_email(super().clean_email(email))
 
-        if normalized_email not in load_allowed_member_emails():
+        listed = MemberEmail.objects.select_related('member').filter(
+            email=email, member__is_active=True
+        ).first()
+        if listed is None:
             raise ValidationError(
                 'This email is not listed in the approved member directory.'
             )
 
-        return normalized_email
+        # One account per member, even if they have several listed addresses.
+        # When this exact address already has an account, allauth handles it
+        # by emailing the owner instead of showing an error.
+        owner_id = listed.member.user_id
+        request = context.request
+        current_id = request.user.pk if request else None
+        if (
+            owner_id
+            and owner_id != current_id
+            and not EmailAddress.objects.filter(email__iexact=email).exists()
+        ):
+            raise ValidationError(
+                'This member already has an account under another email '
+                'address. Please log in with that address.'
+            )
+
+        return email

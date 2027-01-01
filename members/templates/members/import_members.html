@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Import Members — PPG Members Portal{% endblock %}
+
+{% block content %}
+<h1>Import Members</h1>
+
+{% for message in messages %}
+<p role="status"><strong>{{ message }}</strong></p>
+{% endfor %}
+
+{% if plan %}
+<h2>Preview</h2>
+
+{% if plan.errors %}
+<p><strong>Nothing can be imported until these problems are fixed in the
+    file:</strong></p>
+<ul>
+  {% for error in plan.errors %}<li>{{ error }}</li>{% endfor %}
+</ul>
+{% else %}
+<ul>
+  <li>{{ plan.added|length }} to add</li>
+  <li>{{ plan.changed|length }} to change</li>
+  <li>{{ plan.unchanged }} already up to date</li>
+  <li>{{ plan.blank_rows }} blank row{{ plan.blank_rows|pluralize }} ignored</li>
+</ul>
+
+{% if plan.warnings %}
+<p><strong>Possible duplicates:</strong></p>
+<ul>
+  {% for warning in plan.warnings %}<li>{{ warning }}</li>{% endfor %}
+</ul>
+<p>Importing these creates a separate member for each. If they are the same
+  person, cancel, and list the old and new addresses together using the
+  <code>other_emails</code> column.</p>
+{% endif %}
+
+{% if plan.can_apply %}
+<p>Nothing has been saved yet.</p>
+<form method="post">
+  {% csrf_token %}
+  <textarea name="csv_text" hidden>
+{{ csv_text }}</textarea>
+  <button type="submit" name="confirm" value="1">Import these members</button>
+  <a href="{% url 'import_members' %}">Cancel</a>
+</form>
+{% else %}
+<p>There is nothing to import.</p>
+{% endif %}
+
+{% if plan.added %}
+<h3>To add</h3>
+<ul>
+  {% for entry in plan.added %}
+  <li>{{ entry.member }} ({{ entry.emails|join:", " }})</li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if plan.changed %}
+<h3>To change</h3>
+<ul>
+  {% for entry in plan.changed %}
+  <li>{{ entry.member }}: {{ entry.changes|join:"; " }}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if plan.not_in_file %}
+<h3>Active members not in this file</h3>
+<p>These are left as they are. To remove someone's access, untick "active" for
+  them in the admin.</p>
+<ul>
+  {% for member in plan.not_in_file %}<li>{{ member }}</li>{% endfor %}
+</ul>
+{% endif %}
+{% endif %}
+
+<hr>
+{% endif %}
+
+<h2>Upload a file</h2>
+<p>
+  The file needs the columns <code>first_name</code>, <code>last_name</code>
+  and <code>email</code>. Optional columns are <code>institution</code>,
+  <code>country</code>, <code>orcid</code> and <code>other_emails</code>
+  (separate several addresses with semicolons).
+</p>
+<p>You will see a preview before anything is saved.</p>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Preview</button>
+</form>
+<p><a href="{% url 'staff_dashboard' %}">Back to the staff dashboard</a></p>
+{% endblock %}
