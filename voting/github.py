@@ -1,4 +1,4 @@
-"""Read taxonomic proposals from the public PPG GitHub repository."""
+"""Read issues from the public PPG GitHub repository."""
 import logging
 from datetime import datetime
 
@@ -16,25 +16,28 @@ class GitHubError(Exception):
     pass
 
 
+def read_open_issues(label):
+    """Open issues with a label. Errors are for the caller to handle."""
+    url = ISSUES_URL
+    params = {'state': 'open', 'labels': label, 'per_page': 100}
+    issues = []
+    while url:
+        response = requests.get(
+            url, params=params, headers=github_headers(), timeout=10
+        )
+        response.raise_for_status()
+        issues += response.json()
+        url = response.links.get('next', {}).get('url')
+        params = None  # already part of the next link
+    return [issue for issue in issues if 'pull_request' not in issue]
+
+
 def fetch_proposals(month):
     """Open proposals submitted in the given month (UTC), oldest first."""
-    url = ISSUES_URL
-    params = {'state': 'open', 'labels': LABEL, 'per_page': 100}
-    issues = []
     try:
-        while url:
-            response = requests.get(
-                url, params=params, headers=github_headers(), timeout=10
-            )
-            response.raise_for_status()
-            issues += response.json()
-            url = response.links.get('next', {}).get('url')
-            params = None  # already part of the next link
         proposals = []
-        for issue in issues:
+        for issue in read_open_issues(LABEL):
             created = datetime.fromisoformat(issue['created_at'])
-            if 'pull_request' in issue:
-                continue
             if (created.year, created.month) == (month.year, month.month):
                 proposals.append({
                     'issue_number': issue['number'],

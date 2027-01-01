@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Taxonomic requests — PPG Members Portal{% endblock %}
+
+{% block content %}
+<p><a href="{% url 'staff_dashboard' %}">Back to Staff</a></p>
+<h1>Taxonomic requests</h1>
+<p>Open requests on GitHub for changes to species and below, and the curators
+  closest to the genera in them. The list is updated once a day.</p>
+
+<h2>To review</h2>
+{% for item in new %}
+{% include "curation/_request.html" %}
+{% empty %}
+<p>No request is waiting to be passed on to curators.</p>
+{% endfor %}
+
+{% if done %}
+<h2>Still open on GitHub</h2>
+{% for item in done %}
+{% include "curation/_request.html" %}
+{% endfor %}
+{% endif %}
+{% endblock %}

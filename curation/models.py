@@ -1,4 +1,4 @@
-"""Unchecked names, curators and curator applications.
+"""Unchecked names, curators, curator applications and taxonomic requests.
 
 Curator, CuratedTaxon, EditCount, Genus and UncheckedName are copies of data from elsewhere.
 Each update replaces them as a whole (importer.py), so never link to them from
@@ -228,3 +228,66 @@ class CuratorApplication(models.Model):
     @property
     def is_declined(self):
         return self.status == self.Status.DECLINED
+
+
+class TaxonomicRequest(models.Model):
+    """A GitHub issue asking for a change at species level or below."""
+
+    class Status(models.TextChoices):
+        NEW = 'new', 'To review'
+        NOTIFIED = 'notified', 'Curators emailed'
+        DISMISSED = 'dismissed', 'No email needed'
+
+    issue_number = models.PositiveIntegerField(unique=True)
+    title = models.CharField(max_length=300)
+    url = models.URLField()
+    author = models.CharField('GitHub username', max_length=100)
+    requested_by = models.TextField(blank=True)
+    names = models.TextField(blank=True)
+    wfo_ids = models.TextField('WFO IDs', blank=True, help_text='As written.')
+    change_type = models.TextField(blank=True)
+    description = models.TextField(blank=True)
+    genera = models.JSONField(
+        default=list, help_text='Names of the accepted genera it is about.'
+    )
+    submitted_at = models.DateTimeField()
+    is_open = models.BooleanField(default=True)
+    status = models.CharField(max_length=10, choices=Status, default=Status.NEW)
+
+    class Meta:
+        ordering = ['-issue_number']
+
+    def __str__(self):
+        return f'#{self.issue_number} {self.title}'
+
+    @property
+    def is_new(self):
+        return self.status == self.Status.NEW
+
+    @property
+    def is_dismissed(self):
+        return self.status == self.Status.DISMISSED
+
+
+class RequestNotice(models.Model):
+    """An email to a curator about a request, so that nobody gets it twice."""
+
+    request = models.ForeignKey(
+        TaxonomicRequest, on_delete=models.CASCADE, related_name='notices'
+    )
+    member = models.ForeignKey(
+        Member, on_delete=models.CASCADE, related_name='+'
+    )
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['sent_at', 'pk']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['request', 'member'],
+                name='one_notice_per_request_and_member',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.request}: {self.member}'

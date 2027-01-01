@@ -126,11 +126,12 @@ usernames in **Settings** often can't be checked, set
 
 Members can see which names in Rhakhis still need a curator's decision, by genus,
 under **Unchecked names**. Curators who add their ORCID iD see their own genera
-under **My genera**. The data is a copy, updated by three commands:
+under **My genera**. The data is a copy, updated by these commands:
 
 ```bash
 python manage.py update_names     # names and genera, from GitHub
 python manage.py update_curators  # curators, from Rhakhis
+python manage.py update_requests  # taxonomic requests, from GitHub
 python manage.py update_activity  # leaderboard, from Rhakhis
 ```
 
@@ -139,6 +140,8 @@ python manage.py update_activity  # leaderboard, from Rhakhis
 - `update_curators` needs the genera, so run it second. It sends one read-only
   query to Rhakhis. If Rhakhis refuses, don't work around it, but ask the Rhakhis
   team.
+- `update_requests` needs the curators too. See
+  [Taxonomic requests](#taxonomic-requests).
 - `update_activity` needs the curators, so run it last. It asks Rhakhis for the
   number of names each person edited, and for the last editor of names that are no
   longer unchecked (at most 300 names per run, 20 per query).
@@ -175,6 +178,27 @@ applications (superusers can) get an email for each new one, and review them und
 
 After the next daily update, an accepted application moves to **Done** by itself
 once the person can edit all of the taxa in Rhakhis.
+
+## Taxonomic requests
+
+Requests to change species and below are issues in
+[pteridogroup/ppg](https://github.com/pteridogroup/ppg) with the label
+`taxonomic request`. Once a day, `update_requests` reads the open ones and works
+out which genera they are about:
+
+- the genus where each name is placed now, from its WFO ID
+- any genus in the title, such as the one that a name should move to
+- if a WFO ID is missing or unknown, the genera in "Name of taxon"
+
+Staff who can change taxonomic requests (superusers can) see new ones on
+**Home**, and choose under **Staff → Manage requests** which of the closest
+curators to email. **Nobody is emailed until they press Send email.** Each
+curator gets their own email, at most once per request, and replies go to the
+person who sent it.
+
+A curator can be emailed if an active member has the same ORCID iD. To also tell
+staff about new requests by email, give the service that runs `daily.sh` the
+optional variables in [docs/backups.md](docs/backups.md).
 
 ## Beginner Local Login Test
 

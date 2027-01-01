@@ -82,6 +82,16 @@
 </section>
 {% endif %}
 
+{% if requests %}
+<section class="card row">
+  <div>
+    <h2>Taxonomic requests</h2>
+    <p class="muted">{{ requests }} {{ requests|pluralize:"is,are" }} waiting to be passed on to curators. Only staff see this.</p>
+  </div>
+  <a class="button secondary" href="{% url 'manage_requests' %}">Review requests</a>
+</section>
+{% endif %}
+
 {% if latest_result %}
 <h2>Latest result</h2>
 <p><a href="{% url 'ballot_detail' latest_result.pk %}">{{ latest_result }}</a>:
