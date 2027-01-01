@@ -6,6 +6,9 @@
 <h1>Staff Dashboard</h1>
 <p>This page is limited to users with the staff flag.</p>
 <ul>
+  {% if perms.voting.add_ballot and perms.voting.change_ballot %}
+  <li><a href="{% url 'manage_ballots' %}">Manage ballots</a></li>
+  {% endif %}
   {% if perms.members.add_member and perms.members.change_member %}
   <li><a href="{% url 'import_members' %}">Import members from a CSV file</a></li>
   {% endif %}

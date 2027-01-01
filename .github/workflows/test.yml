@@ -11,6 +11,16 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,6 +34,14 @@ jobs:
       - run: python manage.py test
         env:
           DEBUG: "1"
+      - name: Test on Postgres, as in production
+        run: python manage.py test
+        env:
+          DEBUG: "1"
+          PGDATABASE: postgres
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGHOST: localhost
       - name: Check production settings
         run: |
           export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Ballots — PPG Members Portal{% endblock %}
+
+{% block content %}
+<h1>Ballots</h1>
+
+<h2>Open for voting</h2>
+<ul>
+  {% for ballot in open_ballots %}
+  <li><a href="{% url 'ballot_detail' ballot.pk %}"><strong>{{ ballot }}</strong></a>
+    — vote by {{ ballot.deadline }}</li>
+  {% empty %}
+  <li>No ballot is open right now.</li>
+  {% endfor %}
+</ul>
+
+{% if upcoming %}
+<h2>Coming up</h2>
+<ul>
+  {% for ballot in upcoming %}
+  <li><a href="{% url 'ballot_detail' ballot.pk %}">{{ ballot }}</a>
+    — opens {{ ballot.opens_at|date:"j F Y" }}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if past %}
+<h2>Past ballots</h2>
+<ul>
+  {% for ballot in past %}
+  <li><a href="{% url 'ballot_detail' ballot.pk %}">{{ ballot }}</a>
+    ({{ ballot.voting_period }}){% if ballot.is_closed %} — result pending{% endif %}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

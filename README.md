@@ -91,6 +91,30 @@ addresses. To end someone's access, untick **active** for them in the admin.
 
 Member data is personal data: never commit it to git.
 
+## Voting
+
+Staff with permission to add and change ballots (superusers have it) manage
+them under **Staff → Manage ballots**:
+
+1. **Create a draft** for a month of submissions. It lists the open GitHub
+   issues labelled `taxonomic proposal` from that month. Voting runs two months
+   later, from the first to the last day of the month in UTC.
+2. **Edit** the number, dates or proposals if needed, then **publish**. Copy
+   the announcement email from the same page.
+3. After voting ends, **finalize** the ballot. This counts the votes, shows the
+   result to members and provides text for the results email and GitHub.
+
+A proposal passes with at least 2/3 of the Yes and No votes; abstentions are
+not counted. Use a **test ballot** to practise: it has made-up proposals, can be
+closed early and can be deleted.
+
+Nobody, including staff, can see individual votes on the site. They are linked
+to members in the database so that people can change them, so keep database
+access limited.
+
+GitHub limits anonymous requests. If creating a draft often fails, set
+`GITHUB_TOKEN` to a token with no permissions (public read access is enough).
+
 ## Beginner Local Login Test
 
 Use this checklist to test everything locally.

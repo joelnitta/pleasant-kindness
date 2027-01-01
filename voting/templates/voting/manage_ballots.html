@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Ballots — PPG Members Portal{% endblock %}
+
+{% block content %}
+<h1>Manage Ballots</h1>
+
+<ul>
+  {% for ballot in ballots %}
+  <li><a href="{% url 'manage_ballot' ballot.pk %}">{{ ballot }}</a>
+    ({{ ballot.voting_period }}) — {% if ballot.is_open %}Open for voting{% elif ballot.is_upcoming %}Published, not open yet{% elif ballot.is_closed %}<strong>Ended, needs finalizing</strong>{% else %}{{ ballot.get_status_display }}{% endif %}</li>
+  {% empty %}
+  <li>There are no ballots yet.</li>
+  {% endfor %}
+</ul>
+
+<h2>New ballot</h2>
+<p>This drafts a ballot from the open GitHub issues labelled "taxonomic
+  proposal". Voting takes place two months after the month of submission, so
+  that there is a full month for discussion. Members see nothing until you
+  publish it.</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Create draft</button>
+</form>
+
+<h2>Test ballot</h2>
+<p>A practice ballot with made-up proposals. It uses no ballot number and can
+  be closed early and deleted.</p>
+<form method="post">
+  {% csrf_token %}
+  <button type="submit" name="test" value="1">Create test ballot</button>
+</form>
+
+<p><a href="{% url 'staff_dashboard' %}">Back to the staff dashboard</a></p>
+{% endblock %}
