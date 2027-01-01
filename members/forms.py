@@ -125,18 +125,11 @@ class DetailsForm(forms.ModelForm):
         return '\n'.join(line.strip() for line in lines if line.strip())
 
 
-class PrivacyForm(forms.ModelForm):
+class LeaderboardForm(forms.ModelForm):
     class Meta:
         model = Member
-        fields = ['hide_email', 'hide_from_leaderboard']
-        labels = {
-            'hide_email': 'Hide my email address from other members',
-            'hide_from_leaderboard': 'Leave me out of the leaderboard',
-        }
-        help_texts = {
-            'hide_email': 'PPG staff can still see it, and can still email you '
-                          'about requests for your taxa.',
-        }
+        fields = ['hide_from_leaderboard']
+        labels = {'hide_from_leaderboard': 'Leave me out of the leaderboard'}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, label_suffix='', **kwargs)

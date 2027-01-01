@@ -24,6 +24,10 @@
 <p>Please use the same address here and for the <strong>ourppg</strong> Google
   Group, where PPG sends its announcements. If you change it here, we will tell
   PPG staff, so that they can update the group.</p>
+<p>If you are a curator, other members can see your email address, institutions,
+  country, GitHub username and ORCID iD under
+  <a href="{% url 'curators' %}">Curators</a>, so that they can contact you with
+  questions. They are never shown to the public.</p>
 {% if pending %}
 <form class="card" method="post">
   {% csrf_token %}
@@ -38,20 +42,16 @@
   <button type="submit" name="save" value="email">Change email address</button>
 </form>
 
-<h2 id="privacy">Privacy for curators</h2>
-<p>If you are a curator, other members can see your email address, institutions,
-  country, GitHub username and ORCID iD under
-  <a href="{% url 'curators' %}">Curators</a>, so that they can contact you with
-  questions, and your numbers of edits on the
-  <a href="{% url 'leaderboard' %}">Leaderboard</a>. None of this is shown to the
-  public.</p>
-<form method="post" action="#privacy">
+<h2 id="leaderboard">Leaderboard</h2>
+<p>If you are a curator, other members can see how many names you edited and
+  resolved on the <a href="{% url 'leaderboard' %}">Leaderboard</a>. If you leave it,
+  the names you resolved still count in the totals.</p>
+<form method="post" action="#leaderboard">
   {% csrf_token %}
-  {% for field in privacy_form %}
-  <p><label>{{ field }} {{ field.label }}</label>
-    {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}</p>
+  {% for field in leaderboard_form %}
+  <p><label>{{ field }} {{ field.label }}</label></p>
   {% endfor %}
-  <button type="submit" name="save" value="privacy">Save privacy settings</button>
+  <button type="submit" name="save" value="leaderboard">Save leaderboard setting</button>
 </form>
 
 <h2>Password</h2>

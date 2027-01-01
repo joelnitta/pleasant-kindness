@@ -42,10 +42,6 @@ class Member(models.Model):
         default=True,
         help_text='Inactive members cannot sign up or use member pages.',
     )
-    hide_email = models.BooleanField(
-        default=False,
-        help_text='Other members cannot see the email address of this curator.',
-    )
     hide_from_leaderboard = models.BooleanField(default=False)
     details_edited_at = models.DateTimeField(
         null=True,

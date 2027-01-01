@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
 from .access import member_required
-from .forms import DetailsForm, EmailForm, MemberUploadForm, PrivacyForm
+from .forms import DetailsForm, EmailForm, LeaderboardForm, MemberUploadForm
 from .importer import apply_plan, build_plan
 from .models import Member
 
@@ -51,7 +51,7 @@ def import_members(request):
 @never_cache
 @member_required
 def settings(request):
-    """Members edit their own details, privacy and login address."""
+    """Members edit their own details, leaderboard setting and login address."""
     member = request.member
     action = request.POST.get('save')
     # A separate copy, so that invalid details are not shown as saved.
@@ -62,8 +62,8 @@ def settings(request):
     email_form = EmailForm(
         request.POST if action == 'email' else None, member=member
     )
-    privacy_form = PrivacyForm(
-        request.POST if action == 'privacy' else None,
+    leaderboard_form = LeaderboardForm(
+        request.POST if action == 'leaderboard' else None,
         instance=Member.objects.get(pk=member.pk),
     )
     pending = EmailAddress.objects.get_new(request.user)
@@ -79,9 +79,9 @@ def settings(request):
                 'username. Please make sure that it is spelled correctly.',
             )
         return redirect('settings')
-    if action == 'privacy' and privacy_form.is_valid():
-        privacy_form.save()
-        messages.success(request, 'Your privacy settings have been saved.')
+    if action == 'leaderboard' and leaderboard_form.is_valid():
+        leaderboard_form.save()
+        messages.success(request, 'Your leaderboard setting has been saved.')
         return redirect('settings')
     if action == 'cancel':
         if pending:
@@ -103,7 +103,7 @@ def settings(request):
     return render(request, 'members/settings.html', {
         'details_form': details_form,
         'email_form': email_form,
-        'privacy_form': privacy_form,
+        'leaderboard_form': leaderboard_form,
         'pending': pending,
         'countries': countries.values_list('country', flat=True).distinct(),
     })
