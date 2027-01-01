@@ -14,6 +14,9 @@
   <strong>{{ request.member.orcid }}</strong>. If you are a curator, check that it
   is the one you log in to Rhakhis with.</p>
 {% else %}
+{% if curator.is_administrator %}
+<p>You are a PPG administrator in Rhakhis, so you are not listed as a curator.</p>
+{% endif %}
 <p>You can edit {{ rows|length }} {{ rows|length|pluralize:"genus,genera" }} in
   Rhakhis. They have <strong>{{ total|intcomma }}</strong> unchecked
   name{{ total|pluralize }}, and <strong>{{ new|intcomma }}</strong> of them

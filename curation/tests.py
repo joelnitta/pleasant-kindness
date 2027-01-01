@@ -19,6 +19,7 @@ from .models import (
     CuratedTaxon, Curator, DataUpdate, Genus, UncheckedName,
 )
 from .rhakhis import RhakhisError, fetch_curators
+from .views import genera_of
 
 TODAY = timezone.now().date()
 NEW = TODAY.isoformat()
@@ -179,10 +180,28 @@ class CuratorIndexTests(CurationTestCase):
         self.assertEqual(len(CuratorIndex().levels(genus)), 2)
         Curator.objects.get(name='Zoë Fern').delete()
         self.assertEqual(closest(), ('family', ['Ann Moss']))
-        # A curator of the whole class does not count as the genus's curator.
-        genus.lineage = [[DAVALLIACEAE, 'class', 'Polypodiopsida']]
-        self.assertIsNone(closest())
-        self.assertEqual(len(CuratorIndex().levels(genus)), 1)
+
+    def test_administrators_are_not_listed(self):
+        """Whether assigned a class or a phylum, even with smaller taxa too."""
+        ferns = 'wfo-4100003341'
+        self.files[importer.NAMES_URL] = [
+            {**NAMES[0], 'parentNameUsageID': ferns},
+            {**NAMES[0], 'taxonID': ferns, 'taxonRank': 'class',
+             'scientificName': 'Polypodiopsida'},
+            *NAMES[1:],
+        ]
+        for taxon_id in [ferns, 'wfo-4100004643']:
+            with self.subTest(taxon_id):
+                self.editors = [EDITORS[0], ('Ann Moss', ANN, {taxon_id, DAVALLIA})]
+                self.update()
+                self.assertTrue(
+                    Curator.objects.get(orcid=ANN).is_administrator)
+                level, = CuratorIndex().levels(
+                    Genus.objects.get(name='Davallia'))
+                self.assertEqual(
+                    [str(c) for c in level['curators']], ['Zoë Fern'])
+                rows = genera_of(Curator.objects.get(orcid=ANN))
+                self.assertEqual([str(r['genus']) for r in rows], ['Davallia'])
 
 
 class RhakhisTests(SimpleTestCase):
