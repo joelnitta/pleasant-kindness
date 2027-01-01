@@ -11,8 +11,8 @@ from django.utils import timezone
 
 from members.models import Member
 
-# Ballots 1-27 were run with Google Forms.
-FIRST_BALLOT_NUMBER = 28
+# Ballots 1-28 use Google Forms (28 is the vote of January 2027).
+FIRST_BALLOT_NUMBER = 29
 
 
 def start_of_day(date):

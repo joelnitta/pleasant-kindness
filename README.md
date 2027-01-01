@@ -97,15 +97,17 @@ Staff with permission to add and change ballots (superusers have it) manage
 them under **Staff → Manage ballots**:
 
 1. **Create a draft** for a month of submissions. It lists the open GitHub
-   issues labelled `taxonomic proposal` from that month. Voting runs two months
-   later, from the first to the last day of the month in UTC.
+   issues labelled `taxonomic proposal` from that month. Discussion and
+   voting take place together during the following month, from its first to its
+   last day in UTC. For example, December's proposals are voted on in January.
 2. **Edit** the number, dates or proposals if needed, then **publish**. Copy
    the announcement email from the same page.
 3. After voting ends, **finalize** the ballot. This counts the votes, shows the
    result to members and provides text for the results email and GitHub.
 
 A proposal passes with at least 2/3 of the Yes and No votes; abstentions are
-not counted. Use a **test ballot** to practise: it has made-up proposals, can be
+not counted. Use a **test ballot** to practise, either with a month's real
+proposals (tick "Test only") or with made-up ones. It has no number, can be
 closed early and can be deleted.
 
 Nobody, including staff, can see individual votes on the site. They are linked

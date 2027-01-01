@@ -6,8 +6,8 @@
 <h1>{{ ballot }}</h1>
 
 {% if ballot.is_test %}
-<p><strong>This is a test. The proposals are made up and the result does not
-    count.</strong></p>
+<p><strong>This is a test. Your vote here does not count towards any real
+    decision.</strong></p>
 {% endif %}
 
 {% if ballot.is_finalized %}
@@ -15,8 +15,9 @@
 {% include "voting/_results.html" %}
 
 {% elif ballot.is_open %}
-<p>Vote by <strong>{{ ballot.deadline }}</strong>. You can change your vote
-  until then.</p>
+<p>Vote by <strong>{{ ballot.deadline }}</strong>. Discussion continues on
+  GitHub during the same period, and you can change your vote until the
+  deadline.</p>
 {% if form.has_voted %}
 <p>You have voted. Your current choices are selected below.</p>
 {% endif %}

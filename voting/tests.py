@@ -51,6 +51,10 @@ class VotingTestCase(TestCase):
     def make_ballot(self, publish=True):
         with patch('voting.services.fetch_proposals', return_value=FOUND):
             ballot = services.create_ballot(DECEMBER)
+        # Moved to February, so that tests can also look at it before it opens.
+        ballot.opens_at = datetime(2027, 2, 1, tzinfo=dt_timezone.utc)
+        ballot.closes_at = MARCH
+        ballot.save()
         if publish:
             services.publish(ballot)
             ballot.refresh_from_db()
@@ -116,17 +120,34 @@ class GitHubTests(SimpleTestCase):
 
 class BallotTests(VotingTestCase):
     def test_schedule_and_number(self):
-        ballot = self.make_ballot(publish=False)
-        self.assertEqual(ballot.number, 28)
-        self.assertEqual(ballot.voting_period, 'February 2027')
-        self.assertEqual(ballot.deadline, '28 February 2027, 23:59 UTC')
+        with patch('voting.services.fetch_proposals', return_value=FOUND):
+            ballot = services.create_ballot(DECEMBER)
+        self.assertEqual(ballot.number, 29)
+        self.assertEqual(ballot.voting_period, 'January 2027')
+        self.assertEqual(ballot.deadline, '31 January 2027, 23:59 UTC')
         self.assertEqual(ballot.proposals.count(), 2)
+        services.publish(ballot)
+        ballot.refresh_from_db()
+        self.assertTrue(ballot.is_open)
+
+    def test_test_ballot_with_real_proposals(self):
+        with patch('voting.services.fetch_proposals', return_value=FOUND):
+            test = services.create_ballot(DECEMBER, is_test=True)
+            official = services.create_ballot(DECEMBER)
+        self.assertEqual(str(test), 'Test ballot')
+        self.assertEqual(test.voting_period, 'January 2027')
+        self.assertEqual(test.proposals.count(), 2)
+        self.assertEqual(official.number, 29)
+        services.publish(test)
+        self.vote(test, self.make_member('a'), 'yes', 'no')
+        services.delete_ballot(test)
+        self.assertEqual(Ballot.objects.get(), official)
 
     def test_numbers_continue(self):
         self.make_ballot()
         with patch('voting.services.fetch_proposals', return_value=FOUND):
             ballot = services.create_ballot(date(2026, 11, 1))
-        self.assertEqual(ballot.number, 29)
+        self.assertEqual(ballot.number, 30)
 
     def test_refuses_repeated_empty_or_unfinished_months(self):
         self.make_ballot()
@@ -181,7 +202,7 @@ class BallotTests(VotingTestCase):
         self.assertEqual(ballot.voters, 4)
         self.assertEqual(
             texts.github_comment(first),
-            'This proposal was voted on during PPG Ballot 28 (voting period '
+            'This proposal was voted on during PPG Ballot 29 (voting period '
             "February 2027). A total of 3 votes were cast. There were 2 'Yes' "
             "votes (66.7%) and 1 'No' votes (33.3%). The proposal passes.",
         )
@@ -246,7 +267,7 @@ class VoteTests(VotingTestCase):
         url = reverse('ballot_detail', args=[self.ballot.pk])
         self.assertEqual(self.client.get(url).status_code, 404)
         self.assertNotContains(
-            self.client.get(reverse('ballot_list')), 'PPG Ballot 28'
+            self.client.get(reverse('ballot_list')), 'PPG Ballot 29'
         )
 
     def test_database_allows_one_vote_per_member(self):
@@ -297,11 +318,11 @@ class StaffTests(VotingTestCase):
 
         removed = ballot.proposals.get(issue_number=184)
         self.client.post(reverse('manage_ballot', args=[ballot.pk]), {
-            'number': 29, 'first_day': '2027-02-02', 'last_day': '2027-02-20',
+            'number': 35, 'first_day': '2027-02-02', 'last_day': '2027-02-20',
             'remove': [removed.pk],
         })
         ballot.refresh_from_db()
-        self.assertEqual(ballot.number, 29)
+        self.assertEqual(ballot.number, 35)
         self.assertEqual(
             ballot.voting_period, '2 February 2027 to 20 February 2027'
         )
@@ -312,7 +333,7 @@ class StaffTests(VotingTestCase):
             'number': 99, 'first_day': '2027-02-02', 'last_day': '2027-02-20',
         })
         ballot.refresh_from_db()
-        self.assertEqual(ballot.number, 29)
+        self.assertEqual(ballot.number, 35)
 
         self.at(MARCH)
         self.assertContains(self.act(ballot, 'finalize'), 'Comments for GitHub')
@@ -328,7 +349,17 @@ class StaffTests(VotingTestCase):
         self.assertContains(self.act(ballot, 'finalize'), 'Does not pass')
         self.act(ballot, 'delete')
         self.assertFalse(Ballot.objects.exists() or Vote.objects.exists())
-        self.assertEqual(services.next_ballot_number(), 28)
+        self.assertEqual(services.next_ballot_number(), 29)
+
+    def test_test_only_checkbox(self):
+        with patch('voting.services.fetch_proposals', return_value=FOUND):
+            self.client.post(
+                reverse('manage_ballots'),
+                {'month': '2026-12-01', 'is_test': 'on'},
+            )
+        ballot = Ballot.objects.get()
+        self.assertTrue(ballot.is_test)
+        self.assertIsNone(ballot.number)
 
     def test_github_problem_is_shown(self):
         with patch('voting.services.fetch_proposals',

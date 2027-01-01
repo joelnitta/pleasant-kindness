@@ -17,9 +17,11 @@ Dear PPG members,
 Please log in to the PPG Members Portal to vote:
 {url}
 
+Discussion and voting take place at the same time. Please read the discussion of each proposal on GitHub, and add your comments there.
+
 If you do not have an account yet, sign up with the email address that is registered with PPG.
 
-You can change your vote until the deadline, {ballot.deadline}.
+You can change your vote at any time until the deadline, {ballot.deadline}.
 
 Thank you very much for your participation in PPG!
 '''
