@@ -67,7 +67,7 @@ credentials.
 - Signup: `http://127.0.0.1:8000/accounts/signup/`
 - Logout: submit the "Log out" button in the top navigation
 - Password reset: `http://127.0.0.1:8000/accounts/password_reset/`
-- Members page (active members only): `http://127.0.0.1:8000/members/`
+- Settings page (active members only): `http://127.0.0.1:8000/settings/`
 - Staff page (staff users only): `http://127.0.0.1:8000/staff/`
 - Admin: `http://127.0.0.1:8000/admin/`
 
@@ -87,7 +87,8 @@ Upload a CSV file with these columns:
 | `other_emails` (separated by semicolons) | No |
 
 You see a preview before anything is saved. Importing never removes people or
-addresses. To end someone's access, untick **active** for them in the admin.
+addresses, and never replaces the ORCID iD, institution or country of members who
+have edited their own details under **Settings**. To end someone's access, untick **active** for them in the admin.
 
 Member data is personal data: never commit it to git.
 

@@ -21,6 +21,13 @@ def link_account_to_member(sender, request, email_address, **kwargs):
             email=normalize_email(email_address.email)
         ).first()
         if match is None:
+            # A member has changed their address on the settings page. The old
+            # one stays in the list, so that imports still recognize them.
+            member = Member.objects.filter(user=email_address.user).first()
+            if member:
+                MemberEmail.objects.create(
+                    member=member, email=email_address.email
+                )
             return
         member = Member.objects.select_for_update().get(pk=match.member_id)
         user = email_address.user

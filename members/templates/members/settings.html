@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Settings — PPG Members Portal{% endblock %}
+
+{% block content %}
+<h1>Settings</h1>
+
+<h2>Your details</h2>
+<p>Your name in the member list is <strong>{{ request.member }}</strong>. To change
+  it, please contact the
+  <a href="https://pteridogroup.github.io/people.html#coordinating-committee">Coordinating
+    Committee</a>.</p>
+<form method="post">
+  {% csrf_token %}
+  {{ details_form.as_p }}
+  <datalist id="countries">
+    {% for country in countries %}<option value="{{ country }}"></option>{% endfor %}
+  </datalist>
+  <button type="submit" name="save" value="details">Save details</button>
+</form>
+
+<h2 id="email">Email address</h2>
+<p>You log in with <strong>{{ request.user.email }}</strong>.</p>
+<p>Please use the same address here and for the <strong>ourppg</strong> Google
+  Group, where PPG sends its announcements. Changing it here does not change it in
+  the group, so please update both.</p>
+{% if pending %}
+<form class="card" method="post">
+  {% csrf_token %}
+  <p>Waiting for you to confirm <strong>{{ pending.email }}</strong>. Open the link
+    in the email that we sent there. Until then, nothing changes.</p>
+  <button class="secondary" type="submit" name="save" value="cancel">Cancel this change</button>
+</form>
+{% endif %}
+<form method="post" action="#email">
+  {% csrf_token %}
+  {{ email_form.as_p }}
+  <button type="submit" name="save" value="email">Change email address</button>
+</form>
+
+<h2>Password</h2>
+<p><a href="{% url 'account_change_password' %}">Change password</a></p>
+{% endblock %}

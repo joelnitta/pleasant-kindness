@@ -20,6 +20,7 @@ class MemberAdmin(admin.ModelAdmin):
     ]
     search_fields = ['first_name', 'last_name', 'emails__email', 'orcid']
     autocomplete_fields = ['user']
+    readonly_fields = ['details_edited_at']
     inlines = [MemberEmailInline]
 
     @admin.display(boolean=True, description='account')

@@ -12,7 +12,7 @@ from members.access import member_required
 
 from . import applications
 from .curators import CuratorIndex
-from .forms import ApplicationForm, OrcidForm
+from .forms import ApplicationForm
 from .leaderboard import leaderboard as leaderboard_data
 from .models import (
     NEW_DAYS, RHAKHIS_URL, Curator, CuratorApplication, DataUpdate, Genus,
@@ -86,21 +86,10 @@ def leaderboard(request):
 @member_required
 def my_genera(request):
     """The genera that the member can edit in Rhakhis, matched by ORCID iD."""
-    # A separate copy, so that an invalid ORCID iD is not shown as saved.
-    form = OrcidForm(
-        request.POST if request.method == 'POST' else None,
-        instance=type(request.member).objects.get(pk=request.member.pk),
-    )
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        messages.success(request, 'Your ORCID iD has been saved.')
-        return redirect('my_genera')
-
     curator = Curator.objects.filter(
         orcid=request.member.orcid).first() if request.member.orcid else None
     rows = genera_of(curator) if curator else []
     return render(request, 'curation/my_genera.html', {
-        'form': form,
         'curator': curator,
         'rows': rows,
         'total': sum(row['total'] for row in rows),

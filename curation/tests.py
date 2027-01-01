@@ -329,7 +329,8 @@ class PageTests(CurationTestCase):
         self.assertEqual(self.client.get('/unchecked/Nothing/').status_code, 404)
 
     def set_orcid(self, orcid):
-        return self.client.post('/my-genera/', {'orcid': orcid}, follow=True)
+        self.client.post('/settings/', {'save': 'details', 'orcid': orcid})
+        return self.client.get('/my-genera/')
 
     def test_my_genera(self):
         self.update()
@@ -357,12 +358,3 @@ class PageTests(CurationTestCase):
     def test_not_a_curator(self):
         self.update()
         self.assertContains(self.set_orcid(ROSE), 'No PPG curator')
-
-    def test_orcid_must_be_valid_and_unused(self):
-        Member.objects.create(first_name='A', last_name='B', orcid=ANN)
-        for orcid in ['', '0000-0002-1825-0098', 'nonsense', ANN]:
-            with self.subTest(orcid):
-                response = self.set_orcid(orcid)
-                self.assertTrue(response.context['form'].errors)
-        self.member.refresh_from_db()
-        self.assertEqual(self.member.orcid, '')

@@ -64,6 +64,14 @@
 </ul>
 {% endif %}
 
+{% if plan.kept %}
+<h3>Edited by the member</h3>
+<p>These members have edited their own details, so the file does not replace them.</p>
+<ul>
+  {% for note in plan.kept %}<li>{{ note }}</li>{% endfor %}
+</ul>
+{% endif %}
+
 {% if plan.not_in_file %}
 <h3>Active members not in this file</h3>
 <p>These are left as they are. To remove someone's access, untick "active" for
