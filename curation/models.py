@@ -1,6 +1,6 @@
 """Unchecked names, curators and curator applications.
 
-Curator, CuratedTaxon, Genus and UncheckedName are copies of data from elsewhere.
+Curator, CuratedTaxon, EditCount, Genus and UncheckedName are copies of data from elsewhere.
 Each update replaces them as a whole (importer.py), so never link to them from
 other models.
 """
@@ -137,6 +137,41 @@ class DataUpdate(models.Model):
 
     def __str__(self):
         return f'{self.data_date}: {self.unchecked} unchecked names'
+
+
+class ResolvedName(models.Model):
+    """A name that was unchecked until a curator or someone else placed it."""
+
+    wfo_id = models.CharField(max_length=14, unique=True)
+    name = models.CharField(max_length=500)
+    genus = models.CharField(
+        max_length=200, blank=True,
+        help_text='The accepted genus that the name was listed under.',
+    )
+    resolved_on = models.DateField()
+    editor_orcid = models.CharField(
+        max_length=19, blank=True, help_text='The last person to edit it.'
+    )
+    editor_checked = models.BooleanField(
+        default=False, help_text='Whether Rhakhis was asked for the editor.'
+    )
+
+    class Meta:
+        ordering = ['-resolved_on', 'name']
+
+    def __str__(self):
+        return self.name
+
+
+class EditCount(models.Model):
+    """How many names a person was the last to edit in Rhakhis."""
+
+    orcid = models.CharField(max_length=19, unique=True)
+    month = models.PositiveIntegerField(default=0, help_text='Last 30 days.')
+    year = models.PositiveIntegerField(default=0, help_text='Last 365 days.')
+
+    def __str__(self):
+        return f'{self.orcid}: {self.year}'
 
 
 class CuratorApplication(models.Model):

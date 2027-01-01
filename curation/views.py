@@ -13,6 +13,7 @@ from members.access import member_required
 from . import applications
 from .curators import CuratorIndex
 from .forms import ApplicationForm, OrcidForm
+from .leaderboard import leaderboard as leaderboard_data
 from .models import (
     NEW_DAYS, RHAKHIS_URL, Curator, CuratorApplication, DataUpdate, Genus,
     UncheckedName, new_since,
@@ -75,6 +76,11 @@ def unchecked_genus(request, genus_name):
         ) if accepted else [],
         'new_days': NEW_DAYS,
     })
+
+
+@member_required
+def leaderboard(request):
+    return render(request, 'curation/leaderboard.html', leaderboard_data())
 
 
 @member_required
