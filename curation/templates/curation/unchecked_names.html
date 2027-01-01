@@ -17,11 +17,14 @@
 <p>Updated daily from the PPG data. Last change in the data:
   {{ update.data_date|date:"j F Y" }}.</p>
 
+<p>Are you a curator? See <a href="{% url 'my_genera' %}">your own genera</a>.</p>
 <p>Select a column heading to sort by it, and again to reverse the order.</p>
 
 <h2>Accepted genera</h2>
 <p>{{ accepted|length }} genera have unchecked names.
   {% if without_curator %}{{ without_curator }} of them {{ without_curator|pluralize:"has,have" }} no curator yet.{% endif %}
+  Only the curators closest to each genus are shown; open a genus to see everyone
+  who can edit it.
   {% if other %}Older genus names are <a href="#older">listed below</a>.{% endif %}</p>
 <div class="table-wrap">
   <table class="sortable">
@@ -33,8 +36,9 @@
       <tr>
         <td><a href="{% url 'unchecked_genus' row.genus_name %}"><i>{{ row.genus_name }}</i></a></td>
         <td>{{ row.genus.family }}</td>
-        {% with curators=row.genus.curators.all|join:", " %}
-        <td data-sort="{{ curators }}">{{ curators|default:"No curator yet" }}</td>
+        {% with curators=row.level.curators|join:"; " %}
+        <td data-sort="{{ curators }}">{% if row.level %}{{ curators }}{% if row.level.rank != "genus" %}
+          ({{ row.level.rank }} {{ row.level.name }}){% endif %}{% else %}No curator yet{% endif %}</td>
         {% endwith %}
         <td>{{ row.new }}</td>
         <td>{{ row.total }}</td>

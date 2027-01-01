@@ -8,13 +8,17 @@ import requests
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
 from members.models import Member
 
 from . import importer
-from .models import Curator, DataUpdate, Genus, UncheckedName
+from .curators import CuratorIndex
+from .models import (
+    CuratedTaxon, Curator, DataUpdate, Genus, UncheckedName,
+)
+from .rhakhis import RhakhisError, fetch_curators
 
 TODAY = timezone.now().date()
 NEW = TODAY.isoformat()
@@ -48,32 +52,29 @@ NAMES = [
     taxon(14, 'Mystery plant', 'species', 'unchecked'),
     taxon(15, 'Tectaria rara', 'species', 'unchecked'),
 ]
-CURATORS = [
-    {'name': 'Zoë  Fern ', 'orcid': '0000-0002-1825-0097',
-     'email': 'private@example.org'},
-    {'name': 'Ann Moss', 'orcid': 'https://orcid.org/0000-0001-5109-3700',
-     'email': ''},
-]
-GENERA = [
-    {'genus': 'Davallia', 'curator_1': 'Zoë Fern', 'curator_2': '',
-     'curator_6': 'Ann Moss'},
-    {'genus': 'Tectaria', 'curator_1': '', 'curator_2': 'NA',
-     'curator_6': ''},
-    {'genus': 'Not in PPG', 'curator_1': 'Ann Moss', 'curator_2': '',
-     'curator_6': ''},
+DAVALLIACEAE, DAVALLIA, TECTARIA, ROSACEAE = (
+    f'wfo-{pk:010}' for pk in (1, 2, 5, 999)
+)
+ZOE, ANN, ROSE = (
+    '0000-0002-1825-0097', '0000-0001-5109-3700', '0000-0002-1694-233X'
+)
+EDITORS = [
+    ('Zoë Fern', ZOE, {DAVALLIA}),
+    ('Ann Moss', ANN, {DAVALLIACEAE, ROSACEAE}),
+    ('Rose Flower', ROSE, {ROSACEAE}),
+    ('No Orcid', '', {TECTARIA}),
 ]
 
 
 class CurationTestCase(TestCase):
     def setUp(self):
-        self.files = {
-            importer.NAMES_URL: NAMES,
-            importer.SHEET_URL + 'curators': CURATORS,
-            importer.SHEET_URL + 'genera': GENERA,
-        }
+        self.files = {importer.NAMES_URL: NAMES}
+        self.editors = EDITORS
         for patcher in [
             patch('curation.importer.requests.get', self.get),
             patch('curation.importer.MIN_NAMES', 5),
+            patch('curation.importer.MIN_CURATORS', 2),
+            patch('curation.importer.fetch_curators', lambda: self.editors),
         ]:
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -90,6 +91,7 @@ class CurationTestCase(TestCase):
 
     def update(self):
         call_command('update_names', stdout=StringIO())
+        call_command('update_curators', stdout=StringIO())
 
 
 class ImporterTests(CurationTestCase):
@@ -98,13 +100,10 @@ class ImporterTests(CurationTestCase):
         self.assertEqual(UncheckedName.objects.count(), 6)
         davallia = Genus.objects.get(name='Davallia')
         self.assertEqual(davallia.family, 'Davalliaceae')
-        self.assertEqual(
-            [str(c) for c in davallia.curators.all()], ['Ann Moss', 'Zoë Fern']
-        )
-        self.assertEqual(
-            set(Curator.objects.values_list('orcid', flat=True)),
-            {'0000-0002-1825-0097', '0000-0001-5109-3700'},
-        )
+        self.assertEqual(davallia.lineage, [
+            [DAVALLIA, 'genus', 'Davallia'],
+            [DAVALLIACEAE, 'family', 'Davalliaceae'],
+        ])
         self.assertEqual(DataUpdate.objects.get().data_date, TODAY)
 
     def test_genus_of_old_names(self):
@@ -133,9 +132,6 @@ class ImporterTests(CurationTestCase):
             'offline': (importer.NAMES_URL, requests.ConnectionError()),
             'too short': (importer.NAMES_URL, NAMES[:3]),
             'wrong columns': (importer.NAMES_URL, [{'a': 1}] * 20),
-            'sheet is private':
-                (importer.SHEET_URL + 'genera', [{'<html>': 1}]),
-            'no curators': (importer.SHEET_URL + 'genera', GENERA[1:2]),
         }
         for problem, (url, rows) in problems.items():
             files = dict(self.files)
@@ -145,6 +141,88 @@ class ImporterTests(CurationTestCase):
             self.files = files
         self.assertEqual(UncheckedName.objects.count(), 6)
         self.assertEqual(DataUpdate.objects.count(), 1)
+
+    def test_only_ppg_curators_are_kept(self):
+        self.update()
+        self.assertEqual(
+            set(CuratedTaxon.objects.values_list('curator__name', 'wfo_id')),
+            {('Zoë Fern', DAVALLIA), ('Ann Moss', DAVALLIACEAE)},
+        )
+        self.assertEqual(Curator.objects.count(), 2)
+
+    def test_bad_curators_keep_the_old_ones(self):
+        self.update()
+        self.editors = EDITORS[:1]
+        with self.assertRaisesMessage(CommandError, 'Only 1 curators'):
+            self.update()
+        with patch('curation.importer.fetch_curators',
+                   side_effect=RhakhisError('no')):
+            with self.assertRaises(CommandError):
+                self.update()
+        self.assertEqual(Curator.objects.count(), 2)
+
+    def test_curators_need_genera(self):
+        with self.assertRaisesMessage(CommandError, 'update_names'):
+            call_command('update_curators')
+
+
+class CuratorIndexTests(CurationTestCase):
+    def test_closest(self):
+        self.update()
+        genus = Genus.objects.get(name='Davallia')
+
+        def closest():
+            level = CuratorIndex().closest(genus)
+            return level and (level['rank'], [str(c) for c in level['curators']])
+
+        self.assertEqual(closest(), ('genus', ['Zoë Fern']))
+        self.assertEqual(len(CuratorIndex().levels(genus)), 2)
+        Curator.objects.get(name='Zoë Fern').delete()
+        self.assertEqual(closest(), ('family', ['Ann Moss']))
+        # A curator of the whole class does not count as the genus's curator.
+        genus.lineage = [[DAVALLIACEAE, 'class', 'Polypodiopsida']]
+        self.assertIsNone(closest())
+        self.assertEqual(len(CuratorIndex().levels(genus)), 1)
+
+
+class RhakhisTests(SimpleTestCase):
+    def setUp(self):
+        self.editors = [
+            {'name': 'Zoë  Fern', 'orcid': f'https://orcid.org/{ZOE}',
+             'taxaCurated': [{'acceptedName': {'wfo': DAVALLIA}}, None]},
+            {'name': None, 'orcid': None, 'taxaCurated': None},
+        ]
+        self.answer = Mock()
+        self.answer.json.side_effect = lambda: {
+            'data': {'getPossibleEditors': self.editors}
+        }
+        session = Mock()
+        session.get.side_effect = [
+            Mock(text='<script src="./static/js/main.1a.js"></script>'),
+            Mock(text='x={wfo_access_token:"abc123"}'),
+        ]
+        session.post.return_value = self.answer
+        self.session = session
+        patcher = patch('curation.rhakhis.requests.Session')
+        patcher.start().return_value.__enter__.return_value = session
+        self.addCleanup(patcher.stop)
+
+    def test_read(self):
+        self.assertEqual(
+            fetch_curators(), [('Zoë Fern', ZOE, {DAVALLIA}), ('', '', set())]
+        )
+        self.assertNotIn('mutation', str(self.session.post.call_args))
+
+    def test_refusal_is_not_retried(self):
+        self.answer.raise_for_status.side_effect = requests.HTTPError('403')
+        with self.assertRaises(RhakhisError):
+            fetch_curators()
+        self.assertEqual(self.session.post.call_count, 1)
+
+    def test_unexpected_answer(self):
+        self.editors = None
+        with self.assertRaises(RhakhisError):
+            fetch_curators()
 
 
 class PageTests(CurationTestCase):
@@ -159,10 +237,10 @@ class PageTests(CurationTestCase):
     def test_members_only(self):
         self.update()
         self.member.delete()
-        for url in ['/unchecked/', '/unchecked/Davallia/']:
+        for url in ['/unchecked/', '/unchecked/Davallia/', '/my-genera/']:
             self.assertEqual(self.client.get(url).status_code, 403)
         self.client.logout()
-        for url in ['/unchecked/', '/unchecked/Davallia/']:
+        for url in ['/unchecked/', '/unchecked/Davallia/', '/my-genera/']:
             self.assertRedirects(
                 self.client.get(url), f'/accounts/login/?next={url}'
             )
@@ -182,9 +260,9 @@ class PageTests(CurationTestCase):
             ['Aspidium', 'Humata', 'Mystery'],
         )
         self.assertEqual((context['total'], context['new']), (6, 1))
-        self.assertContains(response, 'Ann Moss, Zoë Fern')
+        self.assertContains(response, 'Zoë Fern')
+        self.assertNotContains(response, 'Ann Moss')
         self.assertContains(response, 'No curator yet', count=1)
-        self.assertNotContains(response, 'example.org')
 
     def test_tables_can_be_sorted(self):
         self.update()
@@ -211,9 +289,44 @@ class PageTests(CurationTestCase):
             [n.is_new for n in response.context['names']], [True, False]
         )
         self.assertContains(response, '/unchecked/Humata/')
+        # Everyone who can edit it, not only the closest curators.
+        self.assertContains(response, 'Zoë Fern')
+        self.assertContains(response, 'Ann Moss')
 
     def test_old_and_unknown_genus(self):
         self.update()
         self.assertContains(self.client.get('/unchecked/Humata/'), 'synonym of')
         self.assertEqual(self.client.get('/unchecked/Mystery/').status_code, 200)
         self.assertEqual(self.client.get('/unchecked/Nothing/').status_code, 404)
+
+    def set_orcid(self, orcid):
+        return self.client.post('/my-genera/', {'orcid': orcid}, follow=True)
+
+    def test_my_genera(self):
+        self.update()
+        self.assertContains(self.client.get('/my-genera/'), 'enter your ORCID')
+        for orcid, through in [
+            (ZOE, 'genus Davallia'),
+            (f'https://orcid.org/{ANN}', 'family Davalliaceae'),
+        ]:
+            with self.subTest(through):
+                response = self.set_orcid(orcid)
+                row, = response.context['rows']
+                self.assertEqual(
+                    (str(row['genus']), row['through'], row['new'],
+                     row['total'], row['older']),
+                    ('Davallia', through, 1, 2, 1),
+                )
+
+    def test_not_a_curator(self):
+        self.update()
+        self.assertContains(self.set_orcid(ROSE), 'No PPG curator')
+
+    def test_orcid_must_be_valid_and_unused(self):
+        Member.objects.create(first_name='A', last_name='B', orcid=ANN)
+        for orcid in ['', '0000-0002-1825-0098', 'nonsense', ANN]:
+            with self.subTest(orcid):
+                response = self.set_orcid(orcid)
+                self.assertTrue(response.context['form'].errors)
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.orcid, '')

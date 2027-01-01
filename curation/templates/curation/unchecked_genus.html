@@ -8,15 +8,24 @@
 <h1><i>{{ genus_name }}</i></h1>
 
 {% if is_accepted %}
-<p>{% if genus.family %}Family: {{ genus.family }}<br>{% endif %}
-  Curators: {{ genus.curators.all|join:", "|default:"no curator yet" }}</p>
+{% if genus.family %}<p>Family: {{ genus.family }}</p>{% endif %}
 {% elif genus %}
 <p>PPG does not accept this genus name. It is a synonym of
-  <a href="{% url 'unchecked_genus' genus.name %}"><i>{{ genus }}</i></a>
-  (curators: {{ genus.curators.all|join:", "|default:"none yet" }}), but its
-  species may belong to several genera.</p>
+  <a href="{% url 'unchecked_genus' genus.name %}"><i>{{ genus }}</i></a>, but its species may
+  belong to several genera.</p>
 {% else %}
 <p>PPG does not accept this genus name.</p>
+{% endif %}
+
+{% if genus %}
+<h2>Who can edit <i>{{ genus }}</i></h2>
+<ul>
+  {% for level in levels %}
+  <li>{{ level.curators|join:"; " }} (curator{{ level.curators|length|pluralize }} of the {{ level.rank }}{% if level.rank != "genus" %} {{ level.name }}{% endif %})</li>
+  {% empty %}
+  <li>No curator yet</li>
+  {% endfor %}
+</ul>
 {% endif %}
 
 {% if names %}

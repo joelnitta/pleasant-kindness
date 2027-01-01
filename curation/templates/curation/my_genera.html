@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load humanize static %}
+
+{% block title %}My genera — PPG Members Portal{% endblock %}
+
+{% block content %}
+<h1>My genera</h1>
+
+{% if not request.member.orcid %}
+<p>If you are a PPG curator, enter your ORCID iD to see the genera that you can
+  edit in Rhakhis. Use the same one that you log in to Rhakhis with.</p>
+{% elif not curator %}
+<p>No PPG curator in Rhakhis has your ORCID iD,
+  <strong>{{ request.member.orcid }}</strong>. If you are a curator, check that it
+  is the one you log in to Rhakhis with.</p>
+{% else %}
+<p>You can edit {{ rows|length }} {{ rows|length|pluralize:"genus,genera" }} in
+  Rhakhis. They have <strong>{{ total|intcomma }}</strong> unchecked
+  name{{ total|pluralize }}, and <strong>{{ new|intcomma }}</strong> of them
+  {{ new|pluralize:"was,were" }} added in the last {{ new_days }} days.</p>
+<p>“Older names” are unchecked names in older genera that are now synonyms of this
+  genus. Some of them may belong here. Select a column heading to sort by it.</p>
+<div class="table-wrap">
+  <table class="sortable">
+    <thead>
+      <tr><th>Genus</th><th>Family</th><th>Assigned through</th><th class="number" aria-sort="descending">New</th><th class="number">Total</th><th class="number">Older names</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td><a href="{% url 'unchecked_genus' row.genus.name %}"><i>{{ row.genus }}</i></a></td>
+        <td>{{ row.genus.family }}</td>
+        <td>{{ row.through }}</td>
+        <td>{{ row.new }}</td>
+        <td>{{ row.total }}</td>
+        <td>{{ row.older }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if request.member.orcid %}<h2>Change your ORCID iD</h2>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save</button>
+</form>
+<p><a href="{% url 'unchecked_names' %}">All unchecked names</a></p>
+<script src="{% static 'curation/sort.js' %}"></script>
+{% endblock %}

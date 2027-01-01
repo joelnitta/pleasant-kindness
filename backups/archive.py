@@ -20,8 +20,10 @@ from voting.models import Ballot
 # Recreated by migrations, temporary, or only about this server.
 EXCLUDED = [
     'contenttypes', 'auth.permission', 'sessions', 'admin.logentry', 'backups',
-    # Copies of public data. Recreated by "manage.py update_names".
-    'curation.curator', 'curation.genus', 'curation.uncheckedname',
+    # Copies of data from elsewhere. Recreated by "manage.py update_names" and
+    # "manage.py update_curators".
+    'curation.curator', 'curation.curatedtaxon', 'curation.genus',
+    'curation.uncheckedname',
 ]
 
 
