@@ -54,7 +54,10 @@ def encrypt(text, public_key):
     try:
         recipient = pyrage.x25519.Recipient.from_str(public_key)
     except pyrage.RecipientError as error:
-        raise BackupError('BACKUP_PUBLIC_KEY is not a valid age key.') from error
+        raise BackupError(
+            'BACKUP_PUBLIC_KEY is not a usable age key. Make one with '
+            '"age-keygen -pq=false" and use the part starting with age1.'
+        ) from error
     return pyrage.encrypt(gzip.compress(text.encode()), [recipient])
 
 

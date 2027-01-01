@@ -23,11 +23,14 @@ On your own computer:
 
 ```bash
 brew install age
-age-keygen
+age-keygen -pq=false
 ```
 
+`-pq=false` is needed because newer versions of age otherwise make a longer type
+of key (`age1pq...`), which this project's encryption library can't use.
+
 Save both lines it prints in your password manager. The public key starts with
-`age1`, the secret key with `AGE-SECRET-KEY-`.
+`age1` and has 62 characters, the secret key with `AGE-SECRET-KEY-`.
 
 ### 2. Create the bucket
 
