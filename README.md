@@ -120,21 +120,26 @@ GitHub limits anonymous requests. If creating a draft often fails, set
 ## Unchecked names
 
 Members can see which names in Rhakhis still need a curator's decision, by genus,
-under **Unchecked names**. The data is a copy of public data:
-
-- Names and genera: `data/ppg.csv` in
-  [pteridogroup/ppg](https://github.com/pteridogroup/ppg)
-- Curators of each genus: the PPG curators Google Sheet, until they are read from
-  Rhakhis. Email addresses in the sheet are ignored.
-
-On Railway, `daily.sh` updates it every day (see
-[docs/backups.md](docs/backups.md)). To update it yourself, run:
+under **Unchecked names**. Curators who add their ORCID iD see their own genera
+under **My genera**. The data is a copy, updated by two commands:
 
 ```bash
-python manage.py update_names
+python manage.py update_names     # names and genera, from GitHub
+python manage.py update_curators  # curators, from Rhakhis
 ```
 
+- `update_names` reads `data/ppg.csv` in
+  [pteridogroup/ppg](https://github.com/pteridogroup/ppg). On Railway, `daily.sh`
+  runs it every day (see [docs/backups.md](docs/backups.md)).
+- `update_curators` needs the genera, so run it second. It sends one read-only
+  query to Rhakhis. It is **not** in `daily.sh`: ask the Rhakhis team before
+  running it on a schedule. If Rhakhis refuses, don't work around it.
+
 If a download fails or looks wrong, the command stops and the old data stays.
+
+The overview shows the curators closest to each genus: those of the genus itself
+or, if there are none, of its family and so on up to its order. Curators of a
+whole class are shown only on the page of each genus.
 
 ## Beginner Local Login Test
 

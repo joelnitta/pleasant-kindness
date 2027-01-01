@@ -148,6 +148,7 @@ database on your own computer.
    before, but everyone has to log in again.
 6. Anything saved after the backup is lost. If a ballot was open, ask members who
    voted since then to vote again.
-7. Run `/app/.venv/bin/python manage.py update_names` to fill in the unchecked
-   names, which are not in the backup because they are copies of public data.
+7. Run `/app/.venv/bin/python manage.py update_names`, then the same with
+   `update_curators`. The unchecked names and curators are not in the backup,
+   because they are copies of data from elsewhere.
 8. Delete the old database and its volume once everything works.

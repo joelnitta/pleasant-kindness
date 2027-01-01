@@ -18,6 +18,8 @@ def new_since():
 
 
 class Curator(models.Model):
+    """Someone who can edit at least one PPG taxon in Rhakhis."""
+
     name = models.CharField(max_length=300)
     orcid = models.CharField(max_length=19, unique=True)
 
@@ -28,12 +30,35 @@ class Curator(models.Model):
         return self.name
 
 
+class CuratedTaxon(models.Model):
+    """A taxon that a curator can edit, with everything below it."""
+
+    curator = models.ForeignKey(
+        Curator, on_delete=models.CASCADE, related_name='taxa'
+    )
+    wfo_id = models.CharField(max_length=14)
+
+    class Meta:
+        verbose_name_plural = 'curated taxa'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['curator', 'wfo_id'], name='one_row_per_curated_taxon'
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.curator}: {self.wfo_id}'
+
+
 class Genus(models.Model):
     """A genus accepted by PPG."""
 
     name = models.CharField(max_length=200, unique=True)
     family = models.CharField(max_length=200, blank=True)
-    curators = models.ManyToManyField(Curator, related_name='genera')
+    lineage = models.JSONField(
+        default=list,
+        help_text='[WFO ID, rank, name] of the genus and each taxon above it.',
+    )
 
     class Meta:
         ordering = ['name']
