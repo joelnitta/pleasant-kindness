@@ -4,6 +4,8 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from members.models import Member
+
 from .models import Curator, DataUpdate, EditCount, ResolvedName, UncheckedName
 
 DAYS = 365
@@ -18,6 +20,11 @@ def leaderboard():
     by_person = Counter(orcid for orcid, _ in resolved)
     edits = {count.orcid: count for count in EditCount.objects.all()}
 
+    hidden = set(
+        Member.objects.filter(hide_from_leaderboard=True)
+        .values_list('orcid', flat=True)
+    )
+
     rows, administrator_edits = [], 0
     for curator in Curator.objects.all():
         count = edits.get(curator.orcid)
@@ -29,7 +36,7 @@ def leaderboard():
         }
         if curator.is_administrator:
             administrator_edits += row['year']
-        elif row['resolved'] or row['year']:
+        elif curator.orcid not in hidden and (row['resolved'] or row['year']):
             rows.append(row)
     rows.sort(key=lambda row: (-row['resolved'], -row['year']))
 

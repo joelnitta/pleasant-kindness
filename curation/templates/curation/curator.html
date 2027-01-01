@@ -11,6 +11,11 @@
   <h3>Contact</h3>
   {% if address %}
   <p>Email: <a href="mailto:{{ address|urlencode:"@" }}">{{ address }}</a></p>
+  {% elif hides_email %}
+  <p>This curator has chosen not to show their email address. If you have a
+    question for them, please ask the
+    <a href="https://pteridogroup.github.io/people.html#coordinating-committee">Coordinating
+      Committee</a> to pass it on.</p>
   {% else %}
   <p>We have no email address for this curator, because no active PPG member has
     their ORCID iD. Please ask the

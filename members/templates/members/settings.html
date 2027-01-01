@@ -24,9 +24,6 @@
 <p>Please use the same address here and for the <strong>ourppg</strong> Google
   Group, where PPG sends its announcements. If you change it here, we will tell
   PPG staff, so that they can update the group.</p>
-<p>If you are a curator, other members can see your email address, institutions and
-  country under <a href="{% url 'curators' %}">Curators</a>, so that they can
-  contact you with questions. They are never shown to the public.</p>
 {% if pending %}
 <form class="card" method="post">
   {% csrf_token %}
@@ -39,6 +36,22 @@
   {% csrf_token %}
   {{ email_form.as_p }}
   <button type="submit" name="save" value="email">Change email address</button>
+</form>
+
+<h2 id="privacy">Privacy for curators</h2>
+<p>If you are a curator, other members can see your email address, institutions,
+  country, GitHub username and ORCID iD under
+  <a href="{% url 'curators' %}">Curators</a>, so that they can contact you with
+  questions, and your numbers of edits on the
+  <a href="{% url 'leaderboard' %}">Leaderboard</a>. None of this is shown to the
+  public.</p>
+<form method="post" action="#privacy">
+  {% csrf_token %}
+  {% for field in privacy_form %}
+  <p><label>{{ field }} {{ field.label }}</label>
+    {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}</p>
+  {% endfor %}
+  <button type="submit" name="save" value="privacy">Save privacy settings</button>
 </form>
 
 <h2>Password</h2>

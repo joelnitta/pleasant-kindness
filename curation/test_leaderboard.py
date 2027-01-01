@@ -81,6 +81,24 @@ class LeaderboardTests(CurationTestCase):
         self.assertFalse(EditCount.objects.filter(orcid=ROSE).exists())
         self.assertEqual(self.asked, [])
 
+    def test_curators_can_opt_out(self):
+        member = Member.objects.create(
+            first_name='Zoë', last_name='Fern', orcid=ZOE,
+            hide_from_leaderboard=True)
+        # Members without an ORCID iD make no difference.
+        Member.objects.filter(first_name='A').update(hide_from_leaderboard=True)
+        self.last_editors = {'wfo-0000000010': ZOE}
+        self.resolve(10)
+        self.update_activity()
+        self.assertEqual(self.ranking(), [('Ann Moss', 0, 20, 0)])
+        page = self.page()
+        self.assertNotContains(page, 'Zoë Fern')
+        self.assertEqual(page.context['resolved'], 1)
+        self.assertEqual(page.context['resolved_by_others'], 1)
+        member.hide_from_leaderboard = False
+        member.save()
+        self.assertEqual(self.ranking()[0], ('Zoë Fern', 1, 10, 3))
+
     def test_resolved_names_come_first(self):
         self.last_editors = {
             'wfo-0000000010': ZOE, 'wfo-0000000012': ZOE,
