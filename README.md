@@ -165,6 +165,10 @@ search it by taxon, open a curator to see their contact details, and select
 several to start an email in their own email program. The details come from the
 active member with the same ORCID iD, and only members can see them.
 
+Curators can hide their email address and leave the leaderboard under
+**Settings → Privacy for curators**. Staff can still email them about taxonomic
+requests.
+
 ### Leaderboard
 
 The **leaderboard** ranks curators by the unchecked names they resolved and the

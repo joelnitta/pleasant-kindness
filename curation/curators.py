@@ -77,7 +77,10 @@ def curator_list():
         rows.append({
             'curator': curator,
             'member': member,
-            'address': address_of(member) if member else '',
+            'hides_email': bool(member and member.hide_email),
+            'address': (
+                address_of(member) if member and not member.hide_email else ''
+            ),
             'taxa': [{'name': name, 'rank': rank} for name, rank in own],
             'search': ' '.join(sorted(words[curator.orcid] | set(names))),
         })

@@ -34,6 +34,8 @@
   <li><strong>Names edited:</strong> all names in Rhakhis that this person was the
     last to edit. A name counts once, however often it was edited.</li>
 </ul>
+<p>If you are a curator and don't want to be listed, change this in your
+  <a href="{% url 'settings' %}#privacy">settings</a>.</p>
 {% else %}
 <p>There is no data yet. Please come back later.</p>
 {% endif %}
@@ -53,8 +55,8 @@
 {% if resolved %}
 <p>{{ resolved|intcomma }} name{{ resolved|pluralize:" has,s have" }} been resolved.
   {% if resolved_by_others %}{{ resolved_by_others|intcomma }} of them
-  {{ resolved_by_others|pluralize:"was,were" }} resolved by administrators, other
-  Rhakhis editors or automatic updates, or the editor is not known yet.{% endif %}</p>
+  {{ resolved_by_others|pluralize:"was,were" }} resolved by administrators, curators
+  who are not listed, other Rhakhis editors or automatic updates, or the editor is not known yet.{% endif %}</p>
 {% endif %}
 {% if genera %}
 <h3>Progress by genus</h3>

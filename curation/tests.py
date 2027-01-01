@@ -423,6 +423,18 @@ class CuratorPageTests(CurationTestCase):
         for url in ['/curators/', f'/curators/{ZOE}/']:
             self.assertNotContains(self.client.get(url), 'zoe+x')
 
+    def test_hidden_email(self):
+        self.zoe.hide_email = True
+        self.zoe.save()
+        for url in ['/curators/', f'/curators/{ZOE}/']:
+            response = self.client.get(url)
+            self.assertNotContains(response, 'example.org')
+            self.assertContains(response, 'Fern &lt;b&gt;House')
+        self.assertContains(response, 'chosen not to show')
+        response = self.client.get('/curators/')
+        self.assertContains(response, 'Email hidden')
+        self.assertNotContains(response, 'type="checkbox"')
+
     def test_administrators_and_unknown_people_have_no_page(self):
         Curator.objects.filter(orcid=ANN).update(is_administrator=True)
         self.assertNotContains(self.client.get('/curators/'), 'Ann Moss')

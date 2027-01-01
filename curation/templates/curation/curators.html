@@ -36,7 +36,7 @@
       {% for row in rows %}
       <tr data-search="{{ row.search }}">
         <td data-script hidden>{% if row.address %}<input type="checkbox" value="{{ row.address }}" data-name="{{ row.curator }}" aria-label="Select {{ row.curator }}">{% endif %}</td>
-        <td><a href="{{ row.curator.get_absolute_url }}">{{ row.curator }}</a>{% if not row.address %} <span class="tag none">No email</span>{% endif %}</td>
+        <td><a href="{{ row.curator.get_absolute_url }}">{{ row.curator }}</a>{% if not row.address %} <span class="tag none">{{ row.hides_email|yesno:"Email hidden,No email" }}</span>{% endif %}</td>
         <td>{% for taxon in row.taxa|slice:":6" %}{% if taxon.rank == "genus" %}<i>{{ taxon.name }}</i>{% else %}{{ taxon.name }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% if row.taxa|length > 6 %} and {{ row.taxa|length|add:"-6" }} more{% endif %}</td>
         <td>{{ row.member.institution }}</td>
         <td>{{ row.member.country }}</td>
