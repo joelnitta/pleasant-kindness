@@ -129,12 +129,13 @@ python manage.py update_curators  # curators, from Rhakhis
 ```
 
 - `update_names` reads `data/ppg.csv` in
-  [pteridogroup/ppg](https://github.com/pteridogroup/ppg). On Railway, `daily.sh`
-  runs it every day (see [docs/backups.md](docs/backups.md)).
+  [pteridogroup/ppg](https://github.com/pteridogroup/ppg).
 - `update_curators` needs the genera, so run it second. It sends one read-only
-  query to Rhakhis. It is **not** in `daily.sh`: ask the Rhakhis team before
-  running it on a schedule. If Rhakhis refuses, don't work around it.
+  query to Rhakhis. If Rhakhis refuses, don't work around it, but ask the Rhakhis
+  team.
 
+On Railway, `daily.sh` runs both every day (see
+[docs/backups.md](docs/backups.md)).
 If a download fails or looks wrong, the command stops and the old data stays.
 
 The overview shows the curators closest to each genus: those of the genus itself
