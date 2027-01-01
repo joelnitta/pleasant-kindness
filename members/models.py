@@ -28,6 +28,15 @@ class Member(models.Model):
             'Enter an ORCID iD like 0000-0002-1825-0097.',
         )],
     )
+    github_username = models.CharField(
+        'GitHub username',
+        max_length=39,
+        blank=True,
+        validators=[RegexValidator(
+            r'^[A-Za-z0-9]+(-[A-Za-z0-9]+)*-?$',
+            'Enter only the username, like fern-frond.',
+        )],
+    )
     is_active = models.BooleanField(
         'active',
         default=True,

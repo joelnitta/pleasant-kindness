@@ -240,6 +240,25 @@ class SettingsTests(TestCase):
         self.member.refresh_from_db()
         self.assertEqual(self.member.orcid, '')
 
+    def test_github_username(self):
+        for value in ['Fern-Frond', '@Fern-Frond', 'github.com/Fern-Frond',
+                      'https://github.com/Fern-Frond/']:
+            with self.subTest(value):
+                self.save_details(github_username='')
+                self.save_details(github_username=value)
+                self.member.refresh_from_db()
+                self.assertEqual(self.member.github_username, 'Fern-Frond')
+        self.other.github_username = 'moss'
+        self.other.save()
+        for value in ['MOSS', 'two words', 'fern@example.org', 'a--b', '-a',
+                      'github.com/pteridogroup/ppg', 'a' * 40]:
+            with self.subTest(value):
+                response = self.save_details(github_username=value)
+                self.assertIn(
+                    'github_username', response.context['details_form'].errors)
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.github_username, 'Fern-Frond')
+
     def test_import_keeps_what_members_edited(self):
         self.save_details(institution='Kew', country='UK')
         plan = run('Fern,Frond,Old Place,Japan,old@example.org,,\n'
