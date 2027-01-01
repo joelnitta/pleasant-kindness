@@ -243,13 +243,6 @@ class RequestTests(CurationTestCase):
         self.assertContains(page, 'be emailed from here')
         self.assertNotContains(page, 'Send email')
 
-    def test_staff_can_email_curators_who_hide_their_address(self):
-        self.zoe.hide_email = True
-        self.zoe.save()
-        self.fetch()
-        self.act('notify', self.zoe)
-        self.assertEqual(mail.outbox[0].to, ['zoe@example.org'])
-
     def test_the_author_is_not_ticked(self):
         self.zoe.github_username = 'FERN'
         self.zoe.save()

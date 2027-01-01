@@ -231,19 +231,19 @@ class SettingsTests(TestCase):
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 302)
 
-    def test_privacy(self):
+    def test_leaderboard(self):
         def save(**data):
-            self.client.post(self.url, {'save': 'privacy', **data})
+            self.client.post(self.url, {'save': 'leaderboard', **data})
             self.member.refresh_from_db()
-            return self.member.hide_email, self.member.hide_from_leaderboard
+            return self.member.hide_from_leaderboard
 
-        self.assertEqual(save(hide_email='on'), (True, False))
+        self.assertTrue(save(hide_from_leaderboard='on'))
         self.assertContains(self.client.get(self.url), ' checked', count=1)
-        # Saving the details leaves the privacy settings alone.
+        # Saving the details leaves this setting alone.
         self.save_details(country='Japan')
         self.member.refresh_from_db()
-        self.assertTrue(self.member.hide_email)
-        self.assertEqual(save(hide_from_leaderboard='on'), (False, True))
+        self.assertTrue(self.member.hide_from_leaderboard)
+        self.assertFalse(save())
         self.assertEqual(self.member.country, 'Japan')
 
     def test_details(self):
