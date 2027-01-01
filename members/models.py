@@ -1,3 +1,5 @@
+import re
+
 from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
@@ -42,6 +44,15 @@ class Member(models.Model):
 
     def __str__(self):
         return f'{self.first_name} {self.last_name}'.strip()
+
+    @property
+    def greeting_name(self):
+        """The first name without initials, unless there is nothing else."""
+        names = [
+            name for name in self.first_name.split()
+            if not re.fullmatch(r'\w\.?(-?\w\.)*', name)
+        ]
+        return ' '.join(names) or self.first_name
 
 
 class MemberEmail(models.Model):

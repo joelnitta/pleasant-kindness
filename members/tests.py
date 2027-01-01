@@ -143,6 +143,17 @@ class ImportPageTests(TestCase):
             self.upload('first_name\nJosé'.encode('latin-1')), 'not UTF-8'
         )
 
+    def test_greeting_leaves_out_initials(self):
+        for first_name, greeting in [
+            ('Fern', 'Fern'), ('Fern H.', 'Fern'), ('Fern H', 'Fern'),
+            ('R. Fern', 'Fern'), ('Fern A.B.', 'Fern'),
+            ('Zoë É.', 'Zoë'), ('Li-Fern', 'Li-Fern'),
+            ('Rosa Fern', 'Rosa Fern'), ('Bo', 'Bo'), ('F. H.', 'F. H.'),
+        ]:
+            with self.subTest(first_name):
+                self.assertEqual(
+                    Member(first_name=first_name).greeting_name, greeting)
+
     def test_admin_pages_load(self):
         admin = get_user_model().objects.create_superuser('admin2')
         self.client.force_login(admin)
