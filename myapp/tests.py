@@ -200,10 +200,13 @@ class SignupTests(TestCase):
         self.member.refresh_from_db()
         self.assertIsNone(self.member.user)
 
+        get_user_model().objects.create_superuser('boss', 'boss@example.org')
+        sent = len(mail.outbox)
         self.confirm_latest_email()
+        self.assertEqual(len(mail.outbox), sent)  # Not a change of address.
         self.assertTrue(self.log_in('fern@example.org'))
         self.member.refresh_from_db()
-        self.assertEqual(self.member.user, get_user_model().objects.get())
+        self.assertEqual(self.member.user.email, 'fern@example.org')
         self.assertContains(self.client.get('/'), 'Fern Frond')
 
     def test_member_cannot_open_a_second_account(self):

@@ -1,12 +1,7 @@
 """Applications to become a curator, or to curate more taxa."""
-import logging
-
-from django.contrib.auth import get_user_model
-from django.core.mail import send_mail
+from members.notify import email_staff
 
 from .models import Curator, Genus
-
-logger = logging.getLogger(__name__)
 
 REVIEW_PERMISSION = 'curation.change_curatorapplication'
 # Administrators (class and above) are arranged separately.
@@ -46,20 +41,11 @@ def taxa_without_rights(application, available=None):
 
 def notify_reviewers(url):
     """Tell reviewers about a new application, without personal details."""
-    reviewers = get_user_model().objects.with_perm(
+    email_staff(
         REVIEW_PERMISSION,
-        backend='django.contrib.auth.backends.ModelBackend',
+        'New PPG curator application',
+        f'A member has applied to be a curator. Review it here:\n\n{url}\n',
     )
-    addresses = [user.email for user in reviewers if user.email]
-    try:
-        if addresses:
-            send_mail(
-                'New PPG curator application',
-                f'A member has applied to be a curator. Review it here:\n\n{url}\n',
-                None, addresses,
-            )
-    except Exception:  # The application is saved, so don't show an error.
-        logger.exception('Could not email reviewers about an application')
 
 
 def reply_text(application):

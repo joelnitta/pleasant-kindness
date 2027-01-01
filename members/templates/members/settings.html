@@ -22,8 +22,8 @@
 <h2 id="email">Email address</h2>
 <p>You log in with <strong>{{ request.user.email }}</strong>.</p>
 <p>Please use the same address here and for the <strong>ourppg</strong> Google
-  Group, where PPG sends its announcements. Changing it here does not change it in
-  the group, so please update both.</p>
+  Group, where PPG sends its announcements. If you change it here, we will tell
+  PPG staff, so that they can update the group.</p>
 {% if pending %}
 <form class="card" method="post">
   {% csrf_token %}

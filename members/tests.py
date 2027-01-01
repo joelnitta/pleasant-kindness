@@ -1,4 +1,5 @@
 import re
+from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
@@ -283,7 +284,7 @@ class SettingsTests(TestCase):
         self.confirm(message)
         self.assertEqual(
             self.addresses(), ('new@example.org', ['new@example.org']))
-        notice = mail.outbox[-1]
+        notice, = mail.outbox[1:]
         self.assertEqual(notice.to, ['old@example.org'])
         self.assertIn('to new@example.org', notice.body)
         self.assertNotIn('IP address', notice.body)
@@ -299,6 +300,29 @@ class SettingsTests(TestCase):
                 reverse('account_login'),
                 {'login': email, 'password': self.PASSWORD})
             self.assertEqual('_auth_user_id' in self.client.session, works)
+
+    def test_staff_are_told_about_a_new_address(self):
+        User = get_user_model()
+        User.objects.create_superuser('boss', 'boss@example.org')
+        User.objects.create_user('helper', 'helper@example.org', is_staff=True)
+        self.change_email('new@example.org')
+        self.assertEqual(len(mail.outbox), 1)  # Only the link, so far.
+        self.confirm(mail.outbox[0])
+        message, = [m for m in mail.outbox if 'boss@example.org' in m.to]
+        self.assertEqual(message.to, ['boss@example.org'])
+        for text in ['Fern Frond', 'Old: old@example.org',
+                     'New: new@example.org', 'ourppg',
+                     f'/admin/members/member/{self.member.pk}/change/']:
+            self.assertIn(text, message.body)
+        self.assertNotIn('helper@example.org', str([m.to for m in mail.outbox]))
+
+    def test_failed_notice_does_not_stop_the_change(self):
+        get_user_model().objects.create_superuser('boss', 'boss@example.org')
+        self.change_email('new@example.org')
+        with patch('members.notify.send_mail', side_effect=OSError), \
+                self.assertLogs('members.notify', 'ERROR'):
+            self.confirm(mail.outbox[0])
+        self.assertEqual(self.addresses()[0], 'new@example.org')
 
     def test_email_must_be_free_and_needs_the_password(self):
         for email, password in [

@@ -63,8 +63,8 @@ class ApplicationTests(CurationTestCase):
         self.assertNotIn('Rose', message.subject + message.body)
 
     def test_failed_email_does_not_lose_the_application(self):
-        with patch('curation.applications.send_mail', side_effect=OSError), \
-                self.assertLogs('curation.applications', 'ERROR'):
+        with patch('members.notify.send_mail', side_effect=OSError), \
+                self.assertLogs('members.notify', 'ERROR'):
             self.assertContains(self.send(), 'has been sent')
         self.assertEqual(CuratorApplication.objects.count(), 1)
 
