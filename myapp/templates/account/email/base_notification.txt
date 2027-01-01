@@ -1,0 +1,8 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}The following change was made to your account:
+
+{% block notification_message %}{% endblock notification_message %}
+
+If you did not make this change, please contact the PPG Coordinating Committee
+straight away:
+https://pteridogroup.github.io/people.html#coordinating-committee{% endautoescape %}{% endblock content %}

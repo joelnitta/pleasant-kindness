@@ -15,6 +15,8 @@ from .models import Member, MemberEmail, normalize_email
 
 REQUIRED_COLUMNS = ['first_name', 'last_name', 'email']
 DETAIL_COLUMNS = ['first_name', 'last_name', 'institution', 'country', 'orcid']
+# Members can edit these on the settings page.
+MEMBER_COLUMNS = {'institution', 'country', 'orcid'}
 ORCID_PREFIXES = ('https://orcid.org/', 'http://orcid.org/', 'orcid.org/')
 
 
@@ -39,6 +41,7 @@ class Plan:
     unchanged: int = 0
     blank_rows: int = 0
     not_in_file: list = field(default_factory=list)
+    kept: list = field(default_factory=list)
 
     @property
     def can_apply(self):
@@ -129,6 +132,11 @@ def build_plan(text):
             old = getattr(member, column)
             # An empty cell never erases what is already recorded.
             if value and value != old:
+                if member.details_edited_at and column in MEMBER_COLUMNS:
+                    plan.kept.append(
+                        f'{member}: {column} stays {old or "(empty)"}, not {value}'
+                    )
+                    continue
                 changes.append(f'{column}: {old or "(empty)"} → {value}')
                 setattr(member, column, value)
 

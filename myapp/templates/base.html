@@ -25,10 +25,10 @@
         <summary>{% user_display user %}</summary>
         <div>
           {% if user.member.is_active %}
-          <span class="muted">ORCID iD<br>{{ user.member.orcid|default:"Not added yet" }}</span>
-          <a href="{% url 'my_genera' %}#orcid">{% if user.member.orcid %}Change{% else %}Add{% endif %} ORCID iD</a>
-          {% endif %}
+          <a href="{% url 'settings' %}">Settings</a>
+          {% else %}
           <a href="{% url 'account_change_password' %}">Change password</a>
+          {% endif %}
           <form method="post" action="{% url 'account_logout' %}">
             {% csrf_token %}
             <button class="link" type="submit">Log out</button>

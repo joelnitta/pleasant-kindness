@@ -15,6 +15,9 @@ class Member(models.Model):
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
     institution = models.CharField(max_length=300, blank=True)
+    other_institutions = models.TextField(
+        blank=True, max_length=2000, help_text='One per line.'
+    )
     country = models.CharField(max_length=100, blank=True)
     orcid = models.CharField(
         'ORCID iD',
@@ -29,6 +32,12 @@ class Member(models.Model):
         'active',
         default=True,
         help_text='Inactive members cannot sign up or use member pages.',
+    )
+    details_edited_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='When the member last edited their own details. Imports leave '
+                  'these details alone.',
     )
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,

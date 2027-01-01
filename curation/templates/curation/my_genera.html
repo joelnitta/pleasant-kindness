@@ -7,12 +7,12 @@
 {% include "curation/_tabs.html" with tab="mine" %}
 
 {% if not request.member.orcid %}
-<p>If you are a PPG curator, enter your ORCID iD to see the genera that you can
+<p>If you are a PPG curator, <a href="{% url 'settings' %}">enter your ORCID iD</a> to see the genera that you can
   edit in Rhakhis. Use the same one that you log in to Rhakhis with.</p>
 {% elif not curator %}
 <p>No PPG curator in Rhakhis has your ORCID iD,
-  <strong>{{ request.member.orcid }}</strong>. If you are a curator, check that it
-  is the one you log in to Rhakhis with.</p>
+  <strong>{{ request.member.orcid }}</strong>. If you are a curator,
+  <a href="{% url 'settings' %}">check that it is the one</a> you log in to Rhakhis with.</p>
 {% else %}
 {% if curator.is_administrator %}
 <p>You are a PPG administrator in Rhakhis, so you are not listed as a curator.</p>
@@ -48,11 +48,5 @@
 </div>
 {% endif %}
 
-<h2 id="orcid">{% if request.member.orcid %}Change your{% else %}Your{% endif %} ORCID iD</h2>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save</button>
-</form>
 <script src="{% static 'curation/sort.js' %}"></script>
 {% endblock %}

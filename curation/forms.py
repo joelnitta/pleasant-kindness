@@ -1,52 +1,9 @@
-import re
-
 from django import forms
 from django.utils.safestring import mark_safe
 
-from members.models import Member
+from members.forms import clean_orcid
 
 from .applications import available_taxa, can_edit, editable_taxa
-
-
-def is_valid_orcid(orcid):
-    """Check the format and the check digit (ISO 7064 11,2)."""
-    if not re.fullmatch(r'\d{4}-\d{4}-\d{4}-\d{3}[\dX]', orcid):
-        return False
-    *digits, check = orcid.replace('-', '')
-    total = 0
-    for digit in digits:
-        total = (total + int(digit)) * 2
-    return '0123456789X'[(12 - total % 11) % 11] == check
-
-
-def clean_orcid(value, member):
-    """A valid ORCID iD that no other member uses."""
-    orcid = value.rstrip('/')[-19:].upper()
-    if not is_valid_orcid(orcid):
-        raise forms.ValidationError(
-            'This is not a valid ORCID iD. Please check it for typos.'
-        )
-    if Member.objects.exclude(pk=member.pk).filter(orcid=orcid).exists():
-        raise forms.ValidationError(
-            'Another member already uses this ORCID iD. Please contact a '
-            'coordinator if it is yours.'
-        )
-    return orcid
-
-
-class OrcidForm(forms.ModelForm):
-    # Long enough for a full https://orcid.org/... address.
-    orcid = forms.CharField(
-        label='ORCID iD', max_length=60,
-        help_text='For example, 0000-0002-1825-0097.',
-    )
-
-    class Meta:
-        model = Member
-        fields = ['orcid']
-
-    def clean_orcid(self):
-        return clean_orcid(self.cleaned_data['orcid'], self.instance)
 
 
 class ApplicationForm(forms.Form):

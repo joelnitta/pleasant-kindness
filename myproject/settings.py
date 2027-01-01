@@ -171,6 +171,10 @@ ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_LOGIN_METHODS = {'email'}
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*', 'password2*']
+# A new address replaces the old one once it is confirmed, and the old one is
+# told about it.
+ACCOUNT_CHANGE_EMAIL = True
+ACCOUNT_EMAIL_NOTIFICATIONS = True
 ACCOUNT_USER_DISPLAY = 'members.access.display_name'
 
 ACCOUNT_EMAIL_SUBJECT_PREFIX = '[PPG Members Portal] '

@@ -1,5 +1,10 @@
+import re
+
+from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.core import mail
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
@@ -166,3 +171,151 @@ class ImportPageTests(TestCase):
         ]:
             with self.subTest(url):
                 self.assertEqual(self.client.get(url).status_code, 200)
+
+
+class SettingsTests(TestCase):
+    PASSWORD = 'a-long-test-passphrase'
+
+    def setUp(self):
+        cache.clear()  # allauth's rate limits are kept in the cache
+        self.user = get_user_model().objects.create_user(
+            'fern', 'old@example.org', self.PASSWORD)
+        EmailAddress.objects.create(
+            user=self.user, email='old@example.org', verified=True, primary=True)
+        self.member = Member.objects.create(
+            first_name='Fern', last_name='Frond', user=self.user)
+        MemberEmail.objects.create(member=self.member, email='old@example.org')
+        self.other = Member.objects.create(
+            first_name='Moss', last_name='Green', orcid='0000-0001-5109-3700')
+        MemberEmail.objects.create(member=self.other, email='moss@example.org')
+        self.client.force_login(self.user)
+        self.url = reverse('settings')
+
+    def save_details(self, **data):
+        return self.client.post(self.url, {'save': 'details', **data})
+
+    def change_email(self, email, password=PASSWORD):
+        return self.client.post(
+            self.url, {'save': 'email', 'email': email, 'password': password},
+            follow=True)
+
+    def confirm(self, message):
+        path = re.search(
+            r'https?://[^/\s]+(/\S*confirm-email/\S+)', message.body).group(1)
+        return self.client.post(path)
+
+    def addresses(self):
+        self.user.refresh_from_db()
+        return self.user.email, list(
+            EmailAddress.objects.filter(user=self.user, verified=True)
+            .values_list('email', flat=True))
+
+    def test_members_only(self):
+        self.member.delete()
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+
+    def test_details(self):
+        response = self.save_details(
+            orcid='https://orcid.org/0000-0002-1825-0097', institution='Kew',
+            other_institutions=' Herbarium A, Room 1 \r\n\r\nGarden B',
+            country='UK')
+        self.assertRedirects(response, self.url)
+        self.member.refresh_from_db()
+        self.assertEqual(
+            (self.member.orcid, self.member.institution,
+             self.member.other_institutions, self.member.country),
+            ('0000-0002-1825-0097', 'Kew', 'Herbarium A, Room 1\nGarden B', 'UK'))
+        self.assertIsNotNone(self.member.details_edited_at)
+        self.save_details(orcid='')
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.orcid, '')
+
+    def test_orcid_must_be_valid_and_unused(self):
+        for orcid in ['0000-0002-1825-0098', 'nonsense', self.other.orcid]:
+            with self.subTest(orcid):
+                response = self.save_details(orcid=orcid)
+                self.assertTrue(response.context['details_form'].errors)
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.orcid, '')
+
+    def test_import_keeps_what_members_edited(self):
+        self.save_details(institution='Kew', country='UK')
+        plan = run('Fern,Frond,Old Place,Japan,old@example.org,,\n'
+                   'Moss,Green,New Place,,moss@example.org,,\n')
+        self.assertEqual(len(plan.kept), 2)
+        self.member.refresh_from_db()
+        self.other.refresh_from_db()
+        self.assertEqual(
+            (self.member.institution, self.member.country), ('Kew', 'UK'))
+        self.assertEqual(self.other.institution, 'New Place')
+
+    def test_change_email(self):
+        self.assertContains(self.client.get(self.url), 'ourppg')
+        response = self.change_email('New@Example.org')
+        self.assertContains(response, 'Waiting for you to confirm')
+        message, = mail.outbox
+        self.assertEqual(message.to, ['new@example.org'])
+        # Nothing changes until the link is opened.
+        self.assertEqual(
+            self.addresses(), ('old@example.org', ['old@example.org']))
+
+        self.confirm(message)
+        self.assertEqual(
+            self.addresses(), ('new@example.org', ['new@example.org']))
+        notice = mail.outbox[-1]
+        self.assertEqual(notice.to, ['old@example.org'])
+        self.assertIn('to new@example.org', notice.body)
+        self.assertNotIn('IP address', notice.body)
+        self.assertEqual(
+            [e.email for e in self.member.emails.all()],
+            ['new@example.org', 'old@example.org'])
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.user, self.user)
+
+        self.client.logout()
+        for email, works in [('old@example.org', False), ('new@example.org', True)]:
+            self.client.post(
+                reverse('account_login'),
+                {'login': email, 'password': self.PASSWORD})
+            self.assertEqual('_auth_user_id' in self.client.session, works)
+
+    def test_email_must_be_free_and_needs_the_password(self):
+        for email, password in [
+            ('moss@example.org', self.PASSWORD),
+            ('old@example.org', self.PASSWORD),
+            ('not an address', self.PASSWORD),
+            ('new@example.org', 'wrong'),
+            ('new@example.org', ''),
+        ]:
+            with self.subTest(email=email, password=password):
+                response = self.change_email(email, password)
+                self.assertTrue(response.context['email_form'].errors)
+        self.assertEqual(mail.outbox, [])
+
+    def test_cancelled_or_replaced_links_do_not_work(self):
+        self.change_email('typo@example.org')
+        self.change_email('new@example.org')
+        self.client.post(self.url, {'save': 'cancel'})
+        self.assertNotContains(self.client.get(self.url), 'Waiting for you')
+        for message in list(mail.outbox):
+            self.confirm(message)
+        self.assertEqual(
+            self.addresses(), ('old@example.org', ['old@example.org']))
+
+    def test_repeated_requests(self):
+        self.change_email('new@example.org')
+        response = self.change_email('new@example.org')
+        self.assertContains(response, 'wait a few')
+        self.assertEqual(len(mail.outbox), 1)
+        self.confirm(mail.outbox[0])
+        self.assertEqual(self.addresses()[0], 'new@example.org')
+
+    def test_password_guesses_are_limited(self):
+        codes = [self.change_email('new@example.org', 'wrong').status_code
+                 for _ in range(11)]
+        self.assertEqual(codes[-1], 429)
+
+    def test_default_email_page_leads_here(self):
+        self.assertRedirects(self.client.get('/accounts/email/'), self.url)
