@@ -206,8 +206,8 @@ Resend's free plan allows 100 emails a day, so invite members in batches.
 
 ### Backups
 
-Railway's database backups are off by default on the Hobby plan. See
-[docs/backups.md](docs/backups.md) to turn them on, test them and recover.
+An encrypted copy of the database is stored in Cloudflare R2 every day, once set
+up. See [docs/backups.md](docs/backups.md) to set it up, test it and recover.
 
 ### Railway Login Fix
 
