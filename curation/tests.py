@@ -337,6 +337,13 @@ class PageTests(CurationTestCase):
                     ('Davallia', through, 1, 2, 1),
                 )
 
+    def test_home_counts(self):
+        self.update()
+        self.assertContains(self.client.get('/'), 'Become a curator')
+        self.set_orcid(ZOE)
+        context = self.client.get('/').context
+        self.assertEqual((context['new'], context['total']), (1, 2))
+
     def test_not_a_curator(self):
         self.update()
         self.assertContains(self.set_orcid(ROSE), 'No PPG curator')

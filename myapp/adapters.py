@@ -2,11 +2,15 @@ from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.models import EmailAddress
 from allauth.core import context
 from django.core.exceptions import ValidationError
+from django.urls import reverse
 
 from members.models import MemberEmail, normalize_email
 
 
 class MemberAccountAdapter(DefaultAccountAdapter):
+    def get_password_change_redirect_url(self, request):
+        return reverse('index')
+
     def clean_email(self, email):
         """Accept only addresses of active members (signup, adding an email)."""
         email = normalize_email(super().clean_email(email))

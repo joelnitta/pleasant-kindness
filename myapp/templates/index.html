@@ -1,7 +1,91 @@
 {% extends "base.html" %}
+{% load humanize %}
 
 {% block title %}Home — PPG Members Portal{% endblock %}
 
 {% block content %}
+{% if not user.is_authenticated %}
 {{ content|safe }}
+<p class="actions">
+  <a class="button" href="{% url 'account_login' %}">Log in</a>
+  <a class="button secondary" href="{% url 'account_signup' %}">Create an account</a>
+</p>
+{% else %}
+
+{% if member %}
+<h1>Welcome, {{ member.first_name }}</h1>
+<div class="cards">
+  {% for ballot in open_ballots %}
+  <section class="card{% if not ballot.has_voted %} important{% endif %}">
+    {% if ballot.has_voted %}<span class="tag">You have voted</span>
+    {% else %}<span class="tag new">You haven't voted yet</span>{% endif %}
+    <h2>{{ ballot }} is open</h2>
+    {% if ballot.is_test %}<p>This is a test. Votes do not count towards any real decision.</p>{% endif %}
+    <p>{{ ballot.proposals.count }} proposal{{ ballot.proposals.count|pluralize }}.
+      Vote by <strong>{{ ballot.deadline }}</strong>.</p>
+    <a class="button{% if ballot.has_voted %} secondary{% endif %}" href="{% url 'ballot_detail' ballot.pk %}">{{ ballot.has_voted|yesno:"See or change my vote,Vote now" }}</a>
+  </section>
+  {% empty %}
+  <section class="card">
+    <h2>No ballot is open</h2>
+    {% for ballot in upcoming %}
+    <p>{{ ballot }} opens on {{ ballot.opens_at|date:"j F Y" }} (UTC).</p>
+    {% empty %}
+    <p>There is nothing to vote on right now.</p>
+    {% endfor %}
+    <a class="button secondary" href="{% url 'ballot_list' %}">See all ballots</a>
+  </section>
+  {% endfor %}
+
+  <section class="card">
+    {% if genera %}
+    <h2>My genera</h2>
+    <div class="figures">
+      <p><strong>{{ new|intcomma }}</strong>new unchecked name{{ new|pluralize }}</p>
+      <p><strong>{{ total|intcomma }}</strong>unchecked in total</p>
+    </div>
+    <a class="button secondary" href="{% url 'my_genera' %}">Review names</a>
+    {% else %}
+    <h2>Curation</h2>
+    <p>Curators keep the PPG names up to date in Rhakhis.
+      {% if not member.orcid %}If you are one, <a href="{% url 'my_genera' %}#orcid">add
+      your ORCID iD</a> to see your genera here.{% endif %}</p>
+    <a class="button secondary" href="{% url 'apply_as_curator' %}">Become a curator</a>
+    {% endif %}
+  </section>
+</div>
+{% else %}
+<h1>Welcome</h1>
+<p>Your account is not linked to an active PPG member, so member pages are not
+  available. If you think this is a mistake, please contact the
+  <a href="https://pteridogroup.github.io/people.html#coordinating-committee">PPG
+    Coordinating Committee</a>.</p>
+{% endif %}
+
+{% for ballot in to_finalize %}
+<section class="card row">
+  <div>
+    <h2>{{ ballot }} has ended</h2>
+    <p class="muted">The votes have not been counted yet. Only staff see this.</p>
+  </div>
+  <a class="button secondary" href="{% url 'manage_ballot' ballot.pk %}">Count votes</a>
+</section>
+{% endfor %}
+
+{% if applications %}
+<section class="card row">
+  <div>
+    <h2>Curator applications</h2>
+    <p class="muted">{{ applications }} {{ applications|pluralize:"is,are" }} waiting for review. Only staff see this.</p>
+  </div>
+  <a class="button secondary" href="{% url 'manage_applications' %}">Review applications</a>
+</section>
+{% endif %}
+
+{% if latest_result %}
+<h2>Latest result</h2>
+<p><a href="{% url 'ballot_detail' latest_result.pk %}">{{ latest_result }}</a>:
+  {{ proposals }} proposal{{ proposals|pluralize }}, {{ passed }} passed.</p>
+{% endif %}
+{% endif %}
 {% endblock %}

@@ -1,0 +1,144 @@
+/* System fonts only: Google Fonts can be blocked in China. */
+* { box-sizing: border-box; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  background: #fff;
+  color: #1b2420;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+a { color: #17603f; }
+a:hover { color: #0d3d28; }
+:focus-visible { outline: 3px solid #e39a1f; outline-offset: 2px; }
+
+h1 { font-size: 34px; line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 24px; }
+h2 { font-size: 21px; line-height: 1.25; margin: 36px 0 12px; }
+h3 { font-size: 18px; line-height: 1.3; margin: 28px 0 10px; }
+p { margin: 0 0 16px; }
+main > p, main > ul, main > ol, main > details > p { max-width: 75ch; }
+hr { border: 0; border-top: 1px solid #d5dfd8; margin: 24px 0; }
+summary { cursor: pointer; padding: 10px 0; }
+
+.wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.muted, .helptext { color: #56615b; }
+
+/* Header and footer */
+.site-header { background: #17452f; color: #fff; }
+.site-header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding-top: 12px; padding-bottom: 12px; }
+.site-title { color: #fff; font-size: 18px; font-weight: 700; margin-right: 12px; text-decoration: none; }
+.site-title:hover { color: #fff; }
+.site-header :focus-visible { outline-color: #ffc45c; }
+
+.nav { display: flex; flex: 1 1 340px; flex-wrap: wrap; gap: 4px; }
+.nav a { border-radius: 8px; color: #dcebe2; min-height: 44px; padding: 10px 14px; text-decoration: none; }
+.nav a:hover { background: #255a42; color: #fff; }
+.nav a.on { background: #fff; color: #17452f; font-weight: 600; }
+
+.account { margin-left: auto; position: relative; }
+.account > div {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  position: absolute; right: 0; top: 46px; z-index: 5; width: 250px; padding: 16px;
+  background: #fff; border: 1px solid #b9c7be; border-radius: 10px; color: #1b2420;
+}
+.account form { margin: 0; }
+.site-header .log-in { color: #fff; margin-left: auto; padding: 10px 0; }
+
+main { flex: 1; }
+main.wrap { padding-top: 36px; padding-bottom: 56px; }
+
+.site-footer { background: #eef4f0; font-size: 15px; }
+.site-footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-top: 18px; padding-bottom: 18px; }
+
+/* Messages and errors */
+.message { background: #e3efe7; border-radius: 8px; max-width: none; padding: 14px 18px; }
+.message.error { background: #fbe9e7; color: #8c1d18; }
+.errorlist { color: #a12622; list-style: none; margin: 6px 0; padding: 0; }
+
+/* Cards */
+.card { background: #fff; border: 1px solid #d5dfd8; border-radius: 12px; margin: 0 0 24px; padding: 24px; }
+.card h2, .card h3 { margin-top: 0; }
+.card > :last-child { margin-bottom: 0; }
+.card.important { background: #eef4f0; border-color: #b7cfc0; }
+.cards { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); margin-bottom: 24px; }
+.cards .card { align-items: flex-start; display: flex; flex-direction: column; margin: 0; }
+.cards .card > .button:last-child { margin-top: auto; }
+.card.row { align-items: center; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
+.card.row h2, .card.row p { margin-bottom: 0; }
+
+.figures { display: flex; flex-wrap: wrap; gap: 16px 36px; }
+.figures strong { display: block; font-size: 40px; line-height: 1.1; }
+
+.tag { background: #e3efe7; border-radius: 6px; color: #17452f; display: inline-block; font-size: 14px; font-weight: 600; padding: 2px 9px; white-space: nowrap; }
+.tag.new { background: #fde9c8; color: #6b3d00; }
+.tag.none { background: #eceeed; color: #48524d; }
+.card > .tag { margin-bottom: 12px; }
+
+/* Buttons */
+.button, main button {
+  align-items: center; display: inline-flex; justify-content: center; min-height: 44px; padding: 0 20px;
+  background: #17603f; border: 1px solid #17603f; border-radius: 8px; color: #fff; cursor: pointer;
+  font: 600 16px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-decoration: none;
+}
+.button:hover, main button:hover { background: #0d3d28; color: #fff; }
+.button.secondary, main button.secondary { background: #fff; color: #17603f; }
+.button.secondary:hover, main button.secondary:hover { background: #eef5f0; color: #0d3d28; }
+button.link, main button.link { background: none; border: 0; color: #17603f; cursor: pointer; font: inherit; min-height: 0; padding: 0; text-decoration: underline; }
+.actions { align-items: center; display: flex; flex-wrap: wrap; gap: 12px 16px; }
+
+/* Forms */
+main form { margin-bottom: 20px; max-width: 640px; }
+main form p > label:first-child { display: block; font-weight: 600; margin-bottom: 6px; }
+main form p > label:has(+ input[type=checkbox]) { display: inline; font-weight: 400; }
+main form input[type=checkbox], main form input[type=radio] { accent-color: #17603f; flex: none; height: 18px; margin: 0; vertical-align: -3px; width: 18px; }
+main input:not([type=checkbox], [type=radio], [type=file]), main select, main textarea {
+  background: #fff; border: 1px solid #8c9a92; border-radius: 8px; color: inherit; font: inherit;
+  max-width: 100%; min-height: 44px; padding: 9px 12px; width: 100%;
+}
+.helptext { display: block; font-size: 15px; margin-top: 6px; }
+fieldset { border: 1px solid #d5dfd8; border-radius: 12px; margin: 0 0 20px; min-width: 0; padding: 20px 24px; }
+/* Floated, so that a long legend does not break the border. */
+legend { float: left; font-size: 19px; font-weight: 600; line-height: 1.3; margin-bottom: 12px; padding: 0; width: 100%; }
+legend + * { clear: both; }
+
+/* A group of Yes/No/Abstain choices */
+.choices { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.choice { align-items: center; border: 1px solid #8c9a92; border-radius: 8px; cursor: pointer; display: flex; gap: 10px; min-height: 52px; padding: 0 14px; }
+.choice:has(:checked) { background: #e3efe7; border-color: #17603f; box-shadow: inset 0 0 0 1px #17603f; font-weight: 600; }
+
+/* Tabs, search and filters */
+.tabs { border-bottom: 1px solid #d5dfd8; display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 28px; }
+.tabs a { border-bottom: 3px solid transparent; color: #48524d; min-height: 44px; padding: 9px 2px 6px; text-decoration: none; }
+.tabs a:hover { color: #17452f; }
+.tabs a.on { border-color: #17603f; color: #17452f; font-weight: 600; }
+.filters { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; max-width: none; }
+.filters .search { flex: 1 1 280px; }
+.filters .search label { display: block; font-weight: 600; margin-bottom: 6px; }
+.chip { align-items: center; border: 1px solid #b9c7be; border-radius: 22px; cursor: pointer; display: inline-flex; min-height: 44px; padding: 0 16px; position: relative; }
+.chip input { cursor: pointer; inset: 0; margin: 0; opacity: 0; position: absolute; }
+main form .chip input[type=checkbox] { height: 100%; width: 100%; }
+.chip:has(:checked) { background: #17452f; border-color: #17452f; color: #fff; }
+.chip:has(:focus-visible) { outline: 3px solid #e39a1f; outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Tables */
+.table-wrap { margin-bottom: 16px; overflow-x: auto; }
+table { border-collapse: collapse; min-width: 560px; width: 100%; }
+th, td { border-bottom: 1px solid #e1e8e3; padding: 12px; text-align: left; vertical-align: top; }
+thead th { border-bottom-color: #b9c7be; color: #48524d; font-size: 15px; }
+table:has(td.number) .number { font-variant-numeric: tabular-nums; text-align: right; }
+main th button, main th button:hover { background: none; border: 0; color: #17603f; display: inline; font: inherit; font-weight: 600; min-height: 0; padding: 0; text-align: inherit; }
+main th button:hover { text-decoration: underline; }
+th button::after { content: " \2195"; opacity: 0.45; }
+th[aria-sort] button::after { opacity: 1; }
+th[aria-sort="ascending"] button::after { content: " \2191"; }
+th[aria-sort="descending"] button::after { content: " \2193"; }
+
+@media (max-width: 640px) {
+  .wrap { padding-left: 18px; padding-right: 18px; }
+  .nav { flex-basis: 100%; margin: 0 -14px; order: 3; }
+  .card, fieldset { padding: 18px; }
+}
