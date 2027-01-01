@@ -10,13 +10,14 @@ class NewBallotForm(forms.Form):
     month = forms.TypedChoiceField(
         label='Proposals submitted in', coerce=date.fromisoformat
     )
+    is_test = forms.BooleanField(
+        label='Test only: does not count, and can be deleted', required=False
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        used = set(Ballot.objects.values_list('submission_month', flat=True))
         self.fields['month'].choices = [
-            (m.isoformat(), f'{m:%B %Y}')
-            for m in finished_months() if m not in used
+            (m.isoformat(), f'{m:%B %Y}') for m in finished_months()
         ]
 
 

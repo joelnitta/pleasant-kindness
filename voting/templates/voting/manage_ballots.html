@@ -16,8 +16,8 @@
 
 <h2>New ballot</h2>
 <p>This drafts a ballot from the open GitHub issues labelled "taxonomic
-  proposal". Voting takes place two months after the month of submission, so
-  that there is a full month for discussion. Members see nothing until you
+  proposal". Discussion and voting take place together during the month after
+  submission, so publish it as early in that month as you can. Members see nothing until you
   publish it.</p>
 <form method="post">
   {% csrf_token %}
@@ -25,12 +25,12 @@
   <button type="submit">Create draft</button>
 </form>
 
-<h2>Test ballot</h2>
-<p>A practice ballot with made-up proposals. It uses no ballot number and can
+<h2>Practice ballot</h2>
+<p>A test ballot with made-up proposals, open for a week. It uses no ballot number and can
   be closed early and deleted.</p>
 <form method="post">
   {% csrf_token %}
-  <button type="submit" name="test" value="1">Create test ballot</button>
+  <button type="submit" name="test" value="1">Create practice ballot</button>
 </form>
 
 <p><a href="{% url 'staff_dashboard' %}">Back to the staff dashboard</a></p>

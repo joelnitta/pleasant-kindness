@@ -69,7 +69,7 @@ def manage_ballots(request):
                 ballot = services.create_test_ballot()
                 return redirect('manage_ballot', pk=ballot.pk)
             if form.is_valid():
-                ballot = services.create_ballot(form.cleaned_data['month'])
+                ballot = services.create_ballot(**form.cleaned_data)
                 return redirect('manage_ballot', pk=ballot.pk)
         except (services.BallotError, GitHubError) as error:
             messages.error(request, error)

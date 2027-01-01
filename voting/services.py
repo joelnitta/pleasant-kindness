@@ -39,14 +39,16 @@ def _lock(ballot):
     return Ballot.objects.select_for_update().get(pk=ballot.pk)
 
 
-def create_ballot(month):
+def create_ballot(month, is_test=False):
     """Draft the ballot for proposals submitted in a month.
 
-    They are discussed the next month and voted on the month after that.
+    They are discussed and voted on together during the following month.
+    A test ballot has the same proposals and dates, but no number, and does
+    not stop the official ballot for that month from being created.
     """
     if month not in finished_months():
         raise BallotError('That month is not over yet.')
-    if Ballot.objects.filter(submission_month=month).exists():
+    if not is_test and Ballot.objects.filter(submission_month=month).exists():
         raise BallotError(f'There is already a ballot for {month:%B %Y}.')
     proposals = fetch_proposals(month)
     if not proposals:
@@ -56,10 +58,11 @@ def create_ballot(month):
         )
     with transaction.atomic():
         ballot = Ballot.objects.create(
-            number=next_ballot_number(),
-            submission_month=month,
-            opens_at=start_of_day(add_months(month, 2)),
-            closes_at=start_of_day(add_months(month, 3)),
+            is_test=is_test,
+            number=None if is_test else next_ballot_number(),
+            submission_month=None if is_test else month,
+            opens_at=start_of_day(add_months(month, 1)),
+            closes_at=start_of_day(add_months(month, 2)),
         )
         Proposal.objects.bulk_create(
             Proposal(ballot=ballot, **proposal) for proposal in proposals
