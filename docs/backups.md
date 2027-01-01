@@ -72,7 +72,7 @@ In the same Railway project, create a second service from the same GitHub repo,
 and name it `backup`:
 
 1. **Settings → Deploy → Custom Start Command:** `bash daily.sh`. This makes the
-   backup, then updates the unchecked names, curators and
+   backup, then updates the unchecked names, curators, taxonomic requests and
    leaderboard.
 2. **Settings → Deploy → Cron Schedule:** `0 18 * * *` (18:00 UTC, 3:00 in Japan)
 3. Leave the health check path empty, and don't give it a public address.
@@ -94,6 +94,14 @@ and name it `backup`:
    ```
 
    If you rename the Django service, update these.
+5. Optional: to email staff about new taxonomic requests, also add these, with
+   the site's address as `SITE_URL`:
+
+   ```
+   RESEND_API_KEY=${{django-starter-template.RESEND_API_KEY}}
+   DEFAULT_FROM_EMAIL=${{django-starter-template.DEFAULT_FROM_EMAIL}}
+   SITE_URL=https://example.up.railway.app
+   ```
 
 ### 5. Turn on the daily check
 
@@ -150,6 +158,6 @@ database on your own computer.
 6. Anything saved after the backup is lost. If a ballot was open, ask members who
    voted since then to vote again.
 7. Run `/app/.venv/bin/python manage.py update_names`, then the same with
-   `update_curators` and `update_activity`. The unchecked names and curators are not in the backup,
+   `update_curators`, `update_requests` and `update_activity`. The unchecked names and curators are not in the backup,
    because they are copies of data from elsewhere.
 8. Delete the old database and its volume once everything works.

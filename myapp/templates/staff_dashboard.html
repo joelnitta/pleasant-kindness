@@ -33,6 +33,18 @@
   </section>
   {% endif %}
 
+  {% if perms.curation.change_taxonomicrequest %}
+  <section class="card">
+    <h2>Taxonomic requests</h2>
+    {% for item in requests %}
+    <p>{{ item }}</p>
+    {% empty %}
+    <p>No request is waiting to be passed on to curators.</p>
+    {% endfor %}
+    <a class="button secondary" href="{% url 'manage_requests' %}">Manage requests</a>
+  </section>
+  {% endif %}
+
   {% if perms.members.view_member %}
   <section class="card">
     <h2>Members</h2>

@@ -1,0 +1,49 @@
+<fieldset>
+  <legend>{{ item.title }}</legend>
+  <p><a href="{{ item.url }}" target="_blank" rel="noopener">#{{ item.issue_number }} on GitHub</a>,
+    {{ item.submitted_at|date:"j F Y" }}<br>
+    Requested by: {{ item.requested_by|default:item.author }}<br>
+    Names: {{ item.names|default:"none given" }}<br>
+    Type of change: {{ item.change_type|default:"none given" }}</p>
+  <ul>
+    {% for taxon in item.taxa %}
+    <li><i>{{ taxon.name }}</i>:
+      {% if taxon.level %}{{ taxon.level.curators|join:"; " }}{% if taxon.level.rank != 'genus' %} ({{ taxon.level.rank }} {{ taxon.level.name }}){% endif %}{% else %}<strong>no curator</strong>{% endif %}</li>
+    {% empty %}
+    <li><strong>No PPG genus was found in this request.</strong></li>
+    {% endfor %}
+  </ul>
+  {% for person in item.no_address %}
+  <p><strong>{{ person.curator }}</strong> can't be emailed from here, because no active member with an email address has their ORCID iD ({{ person.curator.orcid }}).</p>
+  {% endfor %}
+  {% for notice in item.notices.all %}
+  <p><span class="tag">Emailed</span> {{ notice.member }}, {{ notice.sent_at|date:"j F Y" }}</p>
+  {% endfor %}
+  {% if item.is_dismissed %}<p><span class="tag none">{{ item.get_status_display }}</span></p>{% endif %}
+  <form method="post" action="{% url 'decide_request' item.issue_number %}">
+    {% csrf_token %}
+    {% if item.to_email and not item.is_dismissed %}
+    <p><strong>{% if item.is_new %}Email{% else %}Also email{% endif %}:</strong></p>
+    {% for person in item.to_email %}
+    <p><label><input type="checkbox" name="member" value="{{ person.member.pk }}"{% if item.is_new and not person.is_author %} checked{% endif %}>
+      {{ person.member }} ({{ person.genera|join:", " }}){% if person.is_author %}, who made this request{% endif %}</label></p>
+    {% endfor %}
+    <details>
+      <summary>Read the email to {{ item.to_email.0.member }}</summary>
+      <p>Subject: {{ item.preview.subject }}</p>
+      {{ item.preview.body|linebreaks }}
+      <p class="muted">Replies go to {{ user.email|default:"the site, because your account has no email address" }}.</p>
+    </details>
+    {% endif %}
+    <div class="actions">
+      {% if item.to_email and not item.is_dismissed %}
+      <button{% if not item.is_new %} class="secondary"{% endif %} type="submit" name="action" value="notify">Send email</button>
+      {% endif %}
+      {% if item.is_new %}
+      <button class="secondary" type="submit" name="action" value="dismiss">No email needed</button>
+      {% elif item.is_dismissed %}
+      <button class="secondary" type="submit" name="action" value="undo">Undo</button>
+      {% endif %}
+    </div>
+  </form>
+</fieldset>

@@ -1,19 +1,24 @@
 """Update the unchecked names and genera from GitHub, and the curators."""
 import csv
 import io
+import re
 from datetime import date
 
 import requests
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
+
+from voting.github import GitHubError
 
 from .models import (
     CuratedTaxon, Curator, DataUpdate, EditCount, Genus, ResolvedName,
-    UncheckedName,
+    TaxonomicRequest, UncheckedName,
 )
 from .rhakhis import (
     RhakhisError, fetch_curators, fetch_edit_counts, fetch_last_editors,
 )
+from .taxonomic_requests import fetch_requests
 
 NAMES_URL = (
     'https://raw.githubusercontent.com/pteridogroup/ppg/main/data/ppg.csv'
@@ -35,6 +40,11 @@ CLASS_OF_PHYLUM = {
     'wfo-4100003337': 'wfo-4100003338',
     'wfo-4100004643': 'wfo-4100003341',
 }
+
+WFO_ID = re.compile(r'wfo-\d{10}')
+# People write this for names that are not in Rhakhis yet.
+NO_WFO_ID = re.compile(r'\b(not|no|none|n/a|new)\b', re.IGNORECASE)
+GENUS_WORD = re.compile(r'\b[A-Z][a-z]+(?:-[a-z]+)*')
 
 
 class UpdateError(Exception):
@@ -150,6 +160,73 @@ def update_names():
             data_date=max(row['modified'] for row in names),
             unchecked=len(unchecked),
         )
+
+
+def find_genera(title, names, wfo_ids, rows):
+    """The accepted genera that a request is about, in alphabetical order.
+
+    Includes the genus where each name is placed now, and the genera in the
+    title, such as the one that a name should move to. If any name cannot be
+    found by its WFO ID, also looks at the names themselves.
+    """
+    taxa = {
+        row['taxonID']: row for row in rows
+        if row['taxonomicStatus'] == 'accepted'
+    }
+    genus_of = genus_lookup(rows, taxa)
+    wanted = set(WFO_ID.findall(wfo_ids))
+    found = [row for row in rows if row['taxonID'] in wanted]
+    genera = set()
+    for row in found:
+        accepted = taxa.get(row['taxonID']) or taxa.get(
+            row['acceptedNameUsageID'])
+        genus = accepted and find_above(accepted, 'genus', taxa)
+        genera.add(
+            genus['scientificName'] if genus
+            else genus_of.get(row['scientificName'].split()[0])
+        )
+    text = title
+    if not wanted or len(found) < len(wanted) or NO_WFO_ID.search(wfo_ids):
+        text += f' {names}'
+    genera |= {genus_of.get(word) for word in GENUS_WORD.findall(text)}
+    return sorted(genera - {None})
+
+
+def update_requests():
+    """Update the open taxonomic requests. Returns the new ones."""
+    if not Curator.objects.exists():
+        raise UpdateError('Run "update_names" and "update_curators" first.')
+    try:
+        issues = fetch_requests()
+    except GitHubError as error:
+        raise UpdateError(error) from error
+    known = TaxonomicRequest.objects.in_bulk(field_name='issue_number')
+    changed = []
+    for issue in issues:
+        number = issue['issue_number']
+        request = known.get(number) or TaxonomicRequest(issue_number=number)
+        # Once someone has decided, later edits on GitHub make no difference.
+        if request.is_new and any(
+            getattr(request, field) != value for field, value in issue.items()
+        ):
+            for field, value in issue.items():
+                setattr(request, field, value)
+            changed.append(request)
+    # A large download, so only if there is something to look up.
+    rows = read_csv(NAMES_URL, NAME_COLUMNS) if changed else []
+    for request in changed:
+        request.genera = find_genera(
+            request.title, request.names, request.wfo_ids, rows
+        )
+    new = [request for request in changed if not request.pk]
+    with transaction.atomic():
+        for request in changed:
+            request.save()
+        numbers = [issue['issue_number'] for issue in issues]
+        is_open = Q(issue_number__in=numbers)
+        TaxonomicRequest.objects.filter(is_open).update(is_open=True)
+        TaxonomicRequest.objects.exclude(is_open).update(is_open=False)
+    return new
 
 
 def record_resolved(unchecked_ids):

@@ -10,13 +10,13 @@ from django.views.decorators.http import require_POST
 
 from members.access import member_required
 
-from . import applications
+from . import applications, taxonomic_requests
 from .curators import CuratorIndex
 from .forms import ApplicationForm
 from .leaderboard import leaderboard as leaderboard_data
 from .models import (
     NEW_DAYS, RHAKHIS_URL, Curator, CuratorApplication, DataUpdate, Genus,
-    UncheckedName, new_since,
+    TaxonomicRequest, UncheckedName, new_since,
 )
 
 
@@ -168,11 +168,14 @@ def save_application(request, form):
     )
 
 
-def reviewer_required(view):
-    permitted = permission_required(
-        applications.REVIEW_PERMISSION, raise_exception=True
-    )
-    return login_required(permitted(view))
+def staff_required(permission):
+    """Only for people with a permission. Others get a "forbidden" page."""
+    permitted = permission_required(permission, raise_exception=True)
+    return lambda view: login_required(permitted(view))
+
+
+reviewer_required = staff_required(applications.REVIEW_PERMISSION)
+requests_required = staff_required(taxonomic_requests.PERMISSION)
 
 
 def sorted_applications():
@@ -230,3 +233,62 @@ def decide_application(request, pk):
             'one first.',
         )
     return redirect('manage_applications')
+
+
+@requests_required
+def manage_requests(request):
+    found = list(
+        TaxonomicRequest.objects.filter(is_open=True)
+        .prefetch_related('notices__member')
+    )
+    recipients = taxonomic_requests.RecipientFinder()
+    for item in found:
+        recipients.add_to(item)
+        item.preview = item.to_email and taxonomic_requests.message(
+            item, item.to_email[0], request.user.email
+        )
+    return render(request, 'curation/manage_requests.html', {
+        'new': [item for item in found if item.is_new],
+        'done': [item for item in found if not item.is_new],
+    })
+
+
+@require_POST
+@requests_required
+def decide_request(request, number):
+    """Email the chosen curators, or note that no email is needed."""
+    item = get_object_or_404(
+        TaxonomicRequest, issue_number=number, is_open=True
+    )
+    Status = TaxonomicRequest.Status
+    action = request.POST.get('action')
+    if action == 'notify':
+        send_request(request, item)
+    elif action in ('dismiss', 'undo'):
+        item.status = Status.DISMISSED if action == 'dismiss' else Status.NEW
+        item.save(update_fields=['status'])
+    else:
+        raise Http404
+    return redirect('manage_requests')
+
+
+def send_request(request, item):
+    taxonomic_requests.RecipientFinder().add_to(item)
+    chosen = [
+        person for person in item.to_email
+        if str(person['member'].pk) in request.POST.getlist('member')
+    ]
+    if not chosen:
+        messages.error(request, 'Choose at least one curator to email.')
+        return
+    sent, failed = taxonomic_requests.notify(item, chosen, request.user.email)
+    if sent:
+        messages.success(
+            request, f'Emailed {", ".join(sent)} about #{item.issue_number}.'
+        )
+    if failed:
+        messages.error(
+            request,
+            f'Could not email {", ".join(failed)} about #{item.issue_number}. '
+            'Please try again later.',
+        )

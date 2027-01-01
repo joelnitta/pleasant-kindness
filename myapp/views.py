@@ -9,7 +9,8 @@ from django.views.decorators.cache import never_cache
 
 from backups.models import BackupRecord
 from curation.applications import REVIEW_PERMISSION
-from curation.models import Curator, CuratorApplication
+from curation.models import Curator, CuratorApplication, TaxonomicRequest
+from curation.taxonomic_requests import PERMISSION as REQUEST_PERMISSION
 from curation.views import genera_of, sorted_applications
 from members.access import get_active_member
 from members.models import Member
@@ -56,7 +57,15 @@ def home_context(user):
         context["applications"] = CuratorApplication.objects.filter(
             status=CuratorApplication.Status.PENDING
         ).count()
+    if user.has_perm(REQUEST_PERMISSION):
+        context["requests"] = new_requests().count()
     return context
+
+
+def new_requests():
+    return TaxonomicRequest.objects.filter(
+        is_open=True, status=TaxonomicRequest.Status.NEW
+    )
 
 
 def about(request):
@@ -90,4 +99,6 @@ def staff_dashboard(request):
     }
     if request.user.has_perm(REVIEW_PERMISSION):
         context.update(sorted_applications())
+    if request.user.has_perm(REQUEST_PERMISSION):
+        context["requests"] = new_requests()
     return render(request, "staff_dashboard.html", context)
