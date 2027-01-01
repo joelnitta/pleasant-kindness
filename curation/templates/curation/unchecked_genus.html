@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{{ genus_name }}: unchecked names — PPG Members Portal{% endblock %}
 
@@ -21,10 +22,11 @@
 {% if names %}
 <h2>{{ names|length }} unchecked name{{ names|length|pluralize }}</h2>
 <p>Each name opens in Rhakhis, where curators can log in and edit it. Names added
-  in the last {{ new_days }} days come first. After you edit a name, it can take
+  in the last {{ new_days }} days come first;
+  select a column heading to sort by it. After you edit a name, it can take
   up to a week to disappear from here.</p>
 <div class="table-wrap">
-  <table>
+  <table class="sortable">
     <thead>
       <tr><th>Name</th><th>Published in</th><th>Added</th></tr>
     </thead>
@@ -33,7 +35,7 @@
       <tr>
         <td><a href="{{ name.rhakhis_url }}" target="_blank" rel="noopener">{{ name.formatted }}</a> {{ name.authors }}</td>
         <td>{{ name.published_in }}</td>
-        <td>{{ name.created|date:"j M Y" }}{% if name.is_new %} <strong>New</strong>{% endif %}</td>
+        <td data-sort="{{ name.created|date:"Y-m-d" }}">{{ name.created|date:"j M Y" }}{% if name.is_new %} <strong>New</strong>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -52,4 +54,5 @@
   {% endfor %}
 </ul>
 {% endif %}
+<script src="{% static 'curation/sort.js' %}"></script>
 {% endblock %}

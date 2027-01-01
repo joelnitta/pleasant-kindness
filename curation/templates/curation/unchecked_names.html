@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load humanize static %}
 
 {% block title %}Unchecked names — PPG Members Portal{% endblock %}
 
@@ -17,27 +17,25 @@
 <p>Updated daily from the PPG data. Last change in the data:
   {{ update.data_date|date:"j F Y" }}.</p>
 
-<p>Sort by:
-  {% for key, label in sorts %}
-  {% if key == sort %}<strong>{{ label }}</strong>{% else %}<a href="?sort={{ key }}">{{ label }}</a>{% endif %}{% if not forloop.last %} | {% endif %}
-  {% endfor %}
-</p>
+<p>Select a column heading to sort by it, and again to reverse the order.</p>
 
 <h2>Accepted genera</h2>
 <p>{{ accepted|length }} genera have unchecked names.
   {% if without_curator %}{{ without_curator }} of them {{ without_curator|pluralize:"has,have" }} no curator yet.{% endif %}
   {% if other %}Older genus names are <a href="#older">listed below</a>.{% endif %}</p>
 <div class="table-wrap">
-  <table>
+  <table class="sortable">
     <thead>
-      <tr><th>Genus</th><th>Family</th><th>Curators</th><th>New</th><th>Total</th></tr>
+      <tr><th>Genus</th><th>Family</th><th>Curators</th><th class="number" aria-sort="descending">New</th><th class="number">Total</th></tr>
     </thead>
     <tbody>
       {% for row in accepted %}
       <tr>
         <td><a href="{% url 'unchecked_genus' row.genus_name %}"><i>{{ row.genus_name }}</i></a></td>
         <td>{{ row.genus.family }}</td>
-        <td>{{ row.genus.curators.all|join:", "|default:"No curator yet" }}</td>
+        {% with curators=row.genus.curators.all|join:", " %}
+        <td data-sort="{{ curators }}">{{ curators|default:"No curator yet" }}</td>
+        {% endwith %}
         <td>{{ row.new }}</td>
         <td>{{ row.total }}</td>
       </tr>
@@ -53,15 +51,15 @@
   genus that each one is now a synonym of is a hint only, because its species may
   belong to several genera.</p>
 <div class="table-wrap">
-  <table>
+  <table class="sortable">
     <thead>
-      <tr><th>Genus name</th><th>Now a synonym of</th><th>New</th><th>Total</th></tr>
+      <tr><th>Genus name</th><th>Now a synonym of</th><th class="number" aria-sort="descending">New</th><th class="number">Total</th></tr>
     </thead>
     <tbody>
       {% for row in other %}
       <tr>
         <td><a href="{% url 'unchecked_genus' row.genus_name %}"><i>{{ row.genus_name }}</i></a></td>
-        <td>{% if row.genus %}<i>{{ row.genus }}</i>{% else %}Not known{% endif %}</td>
+        <td data-sort="{{ row.genus|default:"" }}">{% if row.genus %}<i>{{ row.genus }}</i>{% else %}Not known{% endif %}</td>
         <td>{{ row.new }}</td>
         <td>{{ row.total }}</td>
       </tr>
@@ -71,4 +69,5 @@
 </div>
 {% endif %}
 {% endif %}
+<script src="{% static 'curation/sort.js' %}"></script>
 {% endblock %}

@@ -6,12 +6,6 @@ from members.access import member_required
 
 from .models import NEW_DAYS, DataUpdate, Genus, UncheckedName, new_since
 
-SORTS = {
-    'new': ('Most new names', lambda row: (-row['new'], -row['total'])),
-    'total': ('Most names', lambda row: -row['total']),
-    'name': ('A–Z', lambda row: 0),
-}
-
 
 def count_by_genus_name(names):
     """Rows with the number of names, in alphabetical order."""
@@ -24,16 +18,13 @@ def count_by_genus_name(names):
 
 @member_required
 def unchecked_names(request):
-    sort = request.GET.get('sort')
-    if sort not in SORTS:
-        sort = 'new'
     rows = count_by_genus_name(UncheckedName.objects)
     genera = {
         genus.pk: genus for genus in Genus.objects.prefetch_related('curators')
     }
     for row in rows:
         row['genus'] = genera.get(row['genus'])
-    rows.sort(key=SORTS[sort][1])
+    rows.sort(key=lambda row: (-row['new'], -row['total']))
 
     accepted, other = [], []
     for row in rows:
@@ -50,8 +41,6 @@ def unchecked_names(request):
         ),
         'update': DataUpdate.objects.first(),
         'new_days': NEW_DAYS,
-        'sort': sort,
-        'sorts': [(key, label) for key, (label, _) in SORTS.items()],
     })
 
 

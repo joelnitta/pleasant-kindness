@@ -186,12 +186,12 @@ class PageTests(CurationTestCase):
         self.assertContains(response, 'No curator yet', count=1)
         self.assertNotContains(response, 'example.org')
 
-    def test_sorting(self):
+    def test_tables_can_be_sorted(self):
         self.update()
-        for sort in ['new', 'total', 'name', 'nonsense']:
-            with self.subTest(sort):
-                response = self.client.get('/unchecked/', {'sort': sort})
-                self.assertEqual(response.status_code, 200)
+        for url, tables in [('/unchecked/', 2), ('/unchecked/Davallia/', 1)]:
+            response = self.client.get(url)
+            self.assertContains(response, 'class="sortable"', count=tables)
+            self.assertContains(response, 'curation/sort.js', count=1)
 
     def test_overview_uses_few_queries(self):
         self.update()
