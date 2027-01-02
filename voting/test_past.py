@@ -157,6 +157,16 @@ class PastVotesTests(TestCase):
         self.assertNotContains(
             self.client.get(f'/staff/ballots/{ballot.pk}/'), 'Your vote')
 
+    def test_note_about_missed_votes(self):
+        self.upload(save='1')
+        self.client.force_login(self.fern.user)
+        for number, shown in [(1, True), (2, False)]:
+            ballot = Ballot.objects.get(number=number)
+            page = self.client.get(f'/ballots/{ballot.pk}/').content.decode()
+            self.assertEqual('last 9 hours were missed' in page, shown)
+        self.assertEqual(
+            {n for n in range(1, 40) if Ballot(number=n).missed_votes}, {1, 3, 4})
+
     def test_new_ballots_do_not_reuse_a_google_forms_number(self):
         self.upload(save='1')
         self.assertEqual(services.next_ballot_number(), 29)

@@ -13,6 +13,9 @@ from members.models import Member
 
 # Ballots 1-28 use Google Forms (28 is the vote of January 2027).
 FIRST_BALLOT_NUMBER = 29
+# Counted with a deadline that was 9 hours too early, by mistake. The posted
+# results were kept, because no outcome would change.
+BALLOTS_WITH_MISSED_VOTES = {1, 3, 4}
 
 
 def start_of_day(date):
@@ -113,6 +116,10 @@ class Ballot(models.Model):
     def passed(self):
         """The number of proposals that passed, once the votes are counted."""
         return sum(proposal.passes for proposal in self.proposals.all())
+
+    @property
+    def missed_votes(self):
+        return self.number in BALLOTS_WITH_MISSED_VOTES
 
     def has_vote_of(self, member):
         """Whether a member has voted, never how."""
