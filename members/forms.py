@@ -1,14 +1,9 @@
-import logging
 import re
 
-import requests
 from allauth.account.internal.userkit import filter_users_by_email
 from django import forms
 
-from .github import find_username
 from .models import Member, MemberEmail, normalize_email
-
-logger = logging.getLogger(__name__)
 
 MAX_BYTES = 1024 * 1024
 
@@ -39,42 +34,10 @@ def is_valid_orcid(orcid):
     return '0123456789X'[(12 - total % 11) % 11] == check
 
 
-def clean_orcid(value, member):
-    """A valid ORCID iD that no other member uses."""
-    orcid = value.rstrip('/')[-19:].upper()
-    if not is_valid_orcid(orcid):
-        raise forms.ValidationError(
-            'This is not a valid ORCID iD. Please check it for typos.'
-        )
-    if Member.objects.exclude(pk=member.pk).filter(orcid=orcid).exists():
-        raise forms.ValidationError(
-            'Another member already uses this ORCID iD. Please contact a '
-            'coordinator if it is yours.'
-        )
-    return orcid
-
-
 class DetailsForm(forms.ModelForm):
-    # Set if GitHub could not be asked about a new username.
-    github_unchecked = False
-
-    # Long enough for a full https://orcid.org/... address.
-    orcid = forms.CharField(
-        label='ORCID iD', max_length=60, required=False,
-        help_text='For example, 0000-0002-1825-0097. Curators: use the one that '
-                  'you log in to Rhakhis with.',
-    )
-
-    # Long enough for a full https://github.com/... address.
-    github_username = forms.CharField(
-        label='GitHub username', max_length=80, required=False,
-        help_text='The account you use to discuss proposals in the PPG '
-                  'repository. For example, fern-frond.',
-    )
-
     class Meta:
         model = Member
-        fields = ['orcid', 'github_username', 'institution', 'other_institutions', 'country']
+        fields = ['institution', 'other_institutions', 'country']
         labels = {
             'institution': 'Primary institution',
             'other_institutions': 'Other institutions',
@@ -87,45 +50,6 @@ class DetailsForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, label_suffix='', **kwargs)
-        for name in ('orcid', 'github_username'):
-            if self.instance.has_verified(name):
-                self.fields[name].disabled = True
-                self.fields[name].help_text = (
-                    'Verified. To change it, disconnect it below first.'
-                )
-
-    def clean_orcid(self):
-        value = self.cleaned_data['orcid']
-        return clean_orcid(value, self.instance) if value else ''
-
-    def clean_github_username(self):
-        value = self.cleaned_data['github_username']
-        name = re.sub(
-            r'^(https?://)?(www\.)?github\.com/|^@', '', value, flags=re.I
-        ).rstrip('/')
-        if not name or name == self.instance.github_username:
-            return name
-        # The format first, because the name becomes part of a web address.
-        Member._meta.get_field('github_username').run_validators(name)
-        others = Member.objects.exclude(pk=self.instance.pk)
-        if others.filter(github_username__iexact=name).exists():
-            raise forms.ValidationError(
-                'Another member already uses this GitHub username. Please '
-                'contact a coordinator if it is yours.'
-            )
-        try:
-            found = find_username(name)
-        except (requests.RequestException, KeyError, TypeError) as error:
-            logger.warning('Could not check a username on GitHub: %s', error)
-            self.github_unchecked = True
-            return name
-        if found is None:
-            raise forms.ValidationError(
-                'GitHub has no personal account with this username. Please '
-                'check the spelling.'
-            )
-        return found
-
     def clean_other_institutions(self):
         lines = self.cleaned_data['other_institutions'].splitlines()
         return '\n'.join(line.strip() for line in lines if line.strip())

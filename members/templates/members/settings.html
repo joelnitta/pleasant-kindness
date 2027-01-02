@@ -19,32 +19,39 @@
   <button type="submit" name="save" value="details">Save details</button>
 </form>
 
-{% if connections %}
 <h2 id="accounts">Connected accounts</h2>
-<p>Sign in to these accounts to show that they are yours. You still log in to this
+<p>Sign in to these accounts to add your ORCID iD and GitHub username here. This
+  makes sure that they are correct, and that they are yours. You still log in to this
   site with your email address. We can only see who you are, and can't change
   anything in your accounts.</p>
+<p>Curators: use the ORCID iD that you log in to Rhakhis with. It tells us which
+  genera are yours.</p>
 {% for row in connections %}
 <div class="card row">
   <div>
     <h3>{{ row.service.name }}</h3>
     <p>{% if row.value %}{{ row.value }}
       <span class="tag{% if not row.verified %} none{% endif %}">{{ row.verified|yesno:"Verified,Not verified" }}</span>{% else %}Not connected{% endif %}</p>
+    {% if not row.verified and not row.service.is_available %}
+    <p class="muted">{{ row.service.name }} can't be connected at the moment.</p>
+    {% endif %}
   </div>
-  {% if row.verified %}
-  <form method="post" action="{% url 'disconnect_account' row.service.slug %}">
-    {% csrf_token %}
-    <button class="secondary" type="submit">Disconnect {{ row.service.name }}</button>
-  </form>
-  {% else %}
-  <form method="post" action="{% url 'connect_account' row.service.slug %}">
-    {% csrf_token %}
-    <button type="submit">Connect {{ row.service.name }}</button>
-  </form>
-  {% endif %}
+  <div class="actions">
+    {% if not row.verified and row.service.is_available %}
+    <form method="post" action="{% url 'connect_account' row.service.slug %}">
+      {% csrf_token %}
+      <button type="submit">Connect {{ row.service.name }}</button>
+    </form>
+    {% endif %}
+    {% if row.value %}
+    <form method="post" action="{% url 'disconnect_account' row.service.slug %}">
+      {% csrf_token %}
+      <button class="secondary" type="submit">{% if row.verified %}Disconnect {{ row.service.name }}{% else %}Remove {{ row.service.id_name }}{% endif %}</button>
+    </form>
+    {% endif %}
+  </div>
 </div>
 {% endfor %}
-{% endif %}
 
 <h2 id="email">Email address</h2>
 <p>You log in with <strong>{{ request.user.email }}</strong>.</p>

@@ -48,8 +48,8 @@
     {% else %}
     <h2>Curation</h2>
     <p>Curators keep the PPG names up to date in Rhakhis.
-      {% if not member.orcid %}If you are one, <a href="{% url 'settings' %}">add
-      your ORCID iD</a> to see your genera here.{% endif %}</p>
+      {% if not member.orcid %}If you are one, <a href="{% url 'settings' %}#accounts">connect
+      your ORCID account</a> to see your genera here.{% endif %}</p>
     <a class="button secondary" href="{% url 'apply_as_curator' %}">Become a curator</a>
     {% endif %}
   </section>

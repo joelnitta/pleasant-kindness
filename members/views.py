@@ -77,12 +77,6 @@ def settings(request):
         details_form.instance.details_edited_at = timezone.now()
         details_form.save()
         messages.success(request, 'Your details have been saved.')
-        if details_form.github_unchecked:
-            messages.warning(
-                request,
-                'GitHub did not answer, so we could not check your GitHub '
-                'username. Please make sure that it is spelled correctly.',
-            )
         return redirect('settings')
     if action == 'leaderboard' and leaderboard_form.is_valid():
         leaderboard_form.save()
@@ -193,13 +187,16 @@ def connect_callback(request, slug):
 @require_POST
 @member_required
 def disconnect_account(request, slug):
-    """Keep the ID, but as one that the member typed."""
-    service = find_service(slug)
-    setattr(request.member, service.verified_field, '')
-    request.member.save(update_fields=[service.verified_field])
+    """Remove the ID, whether or not it was verified."""
+    service, member = find_service(slug), request.member
+    setattr(member, service.field, '')
+    setattr(member, service.verified_field, '')
+    # So that an import does not put it back.
+    member.details_edited_at = timezone.now()
+    member.save(update_fields=[
+        service.field, service.verified_field, 'details_edited_at',
+    ])
     messages.success(
-        request,
-        f'{service.name} is disconnected. Your {service.id_name} is still saved, '
-        'but no longer verified.',
+        request, f'Your {service.id_name} has been removed from this site.'
     )
     return back_to_accounts()

@@ -19,17 +19,28 @@
 </ul>
 {% endif %}
 
-{% if form %}
+{% if not is_waiting %}
 <p>Curators look after the species and infraspecific names of the taxa they adopt,
   by editing them in Rhakhis. Before you apply, please read the
   <a href="https://pteridogroup.github.io/curators.html">Curator's Guide</a> and see
   who the <a href="{% url 'unchecked_names' %}">current curators</a> are. You can also
-  use this form to ask for more taxa.</p>
+  apply here for more taxa.</p>
+{% if form %}
+<p>Your ORCID iD is <strong>{{ request.member.orcid }}</strong>.</p>
 <form method="post">
   {% csrf_token %}
   {{ form.as_p }}
   <button type="submit">Send application</button>
 </form>
+{% else %}
+<section class="card">
+  <h2>First, connect your ORCID account</h2>
+  <p>You need an ORCID iD to be a curator. If you don't have one, you can get one at
+    <a href="https://orcid.org/">orcid.org</a>. Connect it in your settings, then come
+    back to this page to apply.</p>
+  <a class="button" href="{% url 'settings' %}#accounts">Go to Connected accounts</a>
+</section>
+{% endif %}
 {% else %}
 <p>A member of the Coordinating Committee will contact you once your application
   has been reviewed. You can apply for more taxa after that.</p>

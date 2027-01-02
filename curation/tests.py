@@ -339,15 +339,15 @@ class PageTests(CurationTestCase):
         self.assertEqual(self.client.get('/unchecked/Nothing/').status_code, 404)
 
     def set_orcid(self, orcid):
-        self.client.post('/settings/', {'save': 'details', 'orcid': orcid})
+        Member.objects.filter(user=self.user).update(orcid=orcid)
         return self.client.get('/my-genera/')
 
     def test_my_genera(self):
         self.update()
-        self.assertContains(self.client.get('/my-genera/'), 'enter your ORCID')
+        self.assertContains(self.client.get('/my-genera/'), 'connect your ORCID')
         for orcid, through in [
             (ZOE, 'genus Davallia'),
-            (f'https://orcid.org/{ANN}', 'family Davalliaceae'),
+            (ANN, 'family Davalliaceae'),
         ]:
             with self.subTest(through):
                 response = self.set_orcid(orcid)

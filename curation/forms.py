@@ -1,22 +1,12 @@
 from django import forms
-from django.urls import reverse
-from django.utils.html import format_html
 from django.utils.safestring import mark_safe
-
-from members.connect import SERVICES
-from members.forms import clean_orcid
 
 from .applications import available_taxa, can_edit, editable_taxa
 
 
 class ApplicationForm(forms.Form):
-    orcid = forms.CharField(
-        label='What is your ORCID iD?', max_length=60,
-        help_text=mark_safe(
-            'You need one to be a curator. You can get one at '
-            '<a href="https://orcid.org/">orcid.org</a>.'
-        ),
-    )
+    """For members who have connected their ORCID account."""
+
     orcid_name = forms.CharField(
         label='Your name, exactly as it appears in your ORCID profile',
         max_length=300,
@@ -57,23 +47,7 @@ class ApplicationForm(forms.Form):
     def __init__(self, *args, member, **kwargs):
         super().__init__(*args, label_suffix='', **kwargs)
         self.member = member
-        self.fields['orcid'].initial = member.orcid
         self.fields['orcid_name'].initial = str(member)
-        if member.orcid_is_verified:
-            self.fields['orcid'].disabled = True
-            self.fields['orcid'].help_text = format_html(
-                'Verified. To change it, disconnect it in your '
-                '<a href="{}#accounts">settings</a> first.', reverse('settings')
-            )
-        elif SERVICES['orcid'].is_available:
-            self.fields['orcid'].help_text += format_html(
-                ' To show that it is yours, connect it in your '
-                '<a href="{}#accounts">settings</a> before you apply.',
-                reverse('settings'),
-            )
-
-    def clean_orcid(self):
-        return clean_orcid(self.cleaned_data['orcid'], self.member)
 
     def clean_taxa(self):
         """Turn the names into [WFO ID, rank, name] lists."""
@@ -91,7 +65,7 @@ class ApplicationForm(forms.Form):
                 'and leave out authors.'
             )
         lineages = [available[name.lower()] for name in names]
-        assigned = editable_taxa(self.cleaned_data.get('orcid'))
+        assigned = editable_taxa(self.member.orcid)
         already = [
             lineage[0][2] for lineage in lineages if can_edit(lineage, assigned)
         ]

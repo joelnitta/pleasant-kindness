@@ -159,7 +159,8 @@ def apply(request):
     member = request.member
     earlier = list(member.curator_applications.all())
     form = None
-    if not any(application.is_pending for application in earlier):
+    is_waiting = any(application.is_pending for application in earlier)
+    if member.orcid_is_verified and not is_waiting:
         form = ApplicationForm(
             request.POST if request.method == 'POST' else None, member=member
         )
@@ -172,7 +173,7 @@ def apply(request):
             application, available
         )
     return render(request, 'curation/apply.html', {
-        'applications': earlier, 'form': form,
+        'applications': earlier, 'form': form, 'is_waiting': is_waiting,
     })
 
 
@@ -182,13 +183,11 @@ def save_application(request, form):
         with transaction.atomic():
             CuratorApplication.objects.create(
                 member=request.member,
-                orcid=data['orcid'],
+                orcid=request.member.orcid,
                 orcid_name=data['orcid_name'],
                 taxa=data['taxa'],
                 reason=data['reason'],
             )
-            request.member.orcid = data['orcid']
-            request.member.save(update_fields=['orcid'])
     except IntegrityError:
         return  # Sent twice, for example by a double click.
     messages.success(request, 'Thank you! Your application has been sent.')

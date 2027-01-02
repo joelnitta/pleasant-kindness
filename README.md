@@ -93,8 +93,8 @@ have edited their own details under **Settings**. To end someone's access, untic
 When a member changes their email address, everyone with permission to change
 members gets an email, so that the ourppg Google Group can be updated too.
 
-Members can type their ORCID iD and GitHub username, or prove that they are theirs
-by connecting the accounts. See [Connected accounts](#connected-accounts).
+Members add their ORCID iD and GitHub username by connecting the accounts, so that
+they can't be mistyped. See [Connected accounts](#connected-accounts).
 
 Member data is personal data: never commit it to git.
 
@@ -136,15 +136,14 @@ have uploaded the voting record under **Staff → Manage ballots → Import vote
   nobody. In the file, replace them with the members' current addresses, and import it
   again.
 
-GitHub limits anonymous requests. If creating a draft often fails, or GitHub
-usernames in **Settings** often can't be checked, set
+GitHub limits anonymous requests. If creating a draft often fails, set
 `GITHUB_TOKEN` to a token with no permissions (public read access is enough).
 
 ## Unchecked names
 
 Members can see all genera, and which names in Rhakhis still need a curator's
-decision, under **All genera**. Curators who add their ORCID iD see their own genera
-under **My genera**. The data is a copy, updated by these commands:
+decision, under **All genera**. Curators who connect their ORCID account see their
+own genera under **My genera**. The data is a copy, updated by these commands:
 
 ```bash
 python manage.py update_names     # names and genera, from GitHub
@@ -317,15 +316,18 @@ Resend's free plan allows 100 emails a day, so invite members in batches.
 
 ### Connected accounts
 
-Members can connect ORCID and GitHub under **Settings**, to prove that an ORCID iD
-or GitHub username is theirs. It is not a way to log in, and the site keeps no
-access to their accounts. Each button appears once its two variables are set.
+Members can connect ORCID and GitHub under **Settings**. This is the only way for
+them to add an ORCID iD or GitHub username, so without the variables below they
+can't add one or apply to be a curator. It is not a way to log in, and the site
+keeps no access to their accounts.
 
-- A verified ID can't be edited until the member disconnects it, and imports never
-  replace it. If staff change it in the admin, it is no longer verified.
-- If another member had typed the same ID, it is removed there and staff who can
-  change members get an email.
-- Staff see on curator applications whether the ORCID iD is verified.
+- Disconnecting removes the ID. Imports never replace a verified ID. If staff change
+  it in the admin, it is no longer verified.
+- ORCID iDs from an import, and IDs entered by staff in the admin, are shown as not
+  verified until the member connects the account.
+- If another member had the same ID without verifying it, it is removed there and
+  staff who can change members get an email.
+- Applying to be a curator needs a connected ORCID account.
 
 **ORCID:** log in at [orcid.org](https://orcid.org), then select your name →
 **Developer tools**. The credentials are free for non-commercial use, belong to one
