@@ -9,5 +9,5 @@ venv/
 env/
 *.sqlite3
 .DS_Store
-ppg_members.csv
 staticfiles/
+working
