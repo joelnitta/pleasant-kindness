@@ -20,6 +20,10 @@
 <p>{% if ballot.voters is not None %}{{ ballot.voters }} member{{ ballot.voters|pluralize }} voted. {% endif %}A proposal
   passes with at least 2/3 of the Yes and No votes. Abstentions are not
   counted.{% if show_own %} Only you can see your vote here.{% endif %}</p>
+{% if ballot.missed_votes %}
+<p>A few votes cast in the last 9 hours were missed when this ballot was counted.
+  Including them would not change any outcome.</p>
+{% endif %}
 {% if show_own and ballot.voters is None %}
 <p>This ballot was held with Google Forms. If you voted but your vote is missing, you
   may have used another email address. Please tell the
