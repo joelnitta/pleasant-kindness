@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Import Past Votes — PPG Members Portal{% endblock %}
+
+{% block content %}
+<p><a href="{% url 'manage_ballots' %}">All ballots</a></p>
+<h1>Import past votes</h1>
+<p>This adds the ballots that were held with Google Forms. The Yes and No counts are
+  the ones posted on GitHub. Each vote in the file is linked to the member with the
+  same email address, who can then see it. This page never shows how anyone
+  voted.</p>
+
+{% if plan %}
+<h2>{{ saved|yesno:"Imported,Check" }}</h2>
+{% if plan.errors %}
+<p><strong>Nothing can be imported until these problems are fixed in the
+    file:</strong></p>
+<ul>
+  {% for error in plan.errors %}<li>{{ error }}</li>{% endfor %}
+</ul>
+{% else %}
+{% if not saved %}<p>Nothing has been saved yet.</p>{% endif %}
+<ul>
+  <li>{{ plan.new_ballots|length }} ballot{{ plan.new_ballots|length|pluralize }} {{ saved|yesno:"added,to add" }}</li>
+  <li>{{ plan.votes|length|intcomma }} vote{{ plan.votes|length|pluralize }} {{ saved|yesno:"added,to add" }}</li>
+  <li>{{ plan.already_there|intcomma }} vote{{ plan.already_there|pluralize }} already there</li>
+  {% if plan.repeated %}<li>{{ plan.repeated|intcomma }} earlier vote{{ plan.repeated|pluralize }} left out, because the same member voted again later from another address</li>{% endif %}
+  <li>{{ plan.matched }} email address{{ plan.matched|pluralize:"es" }} matched to members, {{ plan.unmatched|length }} not matched</li>
+</ul>
+
+{% if plan.unmatched %}
+<h3>Not matched to a member</h3>
+<p>Votes from these addresses are left out, but still count in the results. To add
+  them, list the address in the <code>other_emails</code> column under
+  <a href="{% url 'import_members' %}">Import members</a>, or add it to the
+  member in the admin. Then import the same file again.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Name</th><th>Email</th><th>Voted in ballots</th></tr></thead>
+    <tbody>
+      {% for person in plan.unmatched %}
+      <tr><td>{{ person.name|default:"Not in the file" }}</td><td>{{ person.email }}</td><td>{{ person.ballots|join:", " }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endif %}
+{% endif %}
+
+<h2>Choose the file</h2>
+<p>Check the file first. To import it, choose it again. Importing twice does no
+  harm: votes that are already there stay as they are.</p>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <p class="actions">
+    <button class="secondary" type="submit">Check the file</button>
+    <button type="submit" name="save" value="1">Import</button>
+  </p>
+</form>
+{% endblock %}

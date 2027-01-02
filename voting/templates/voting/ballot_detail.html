@@ -14,7 +14,7 @@
 
 {% if ballot.is_finalized %}
 <p>Voting period: {{ ballot.voting_period }}</p>
-{% include "voting/_results.html" %}
+{% include "voting/_results.html" with show_own=True %}
 
 {% elif ballot.is_open %}
 <p>Vote by <strong>{{ ballot.deadline }}</strong>. Discussion continues on

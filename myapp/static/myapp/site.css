@@ -136,6 +136,7 @@ table { border-collapse: collapse; min-width: 560px; width: 100%; }
 th, td { border-bottom: 1px solid #e1e8e3; padding: 12px; text-align: left; vertical-align: top; }
 thead th { border-bottom-color: #b9c7be; color: #48524d; font-size: 15px; }
 table:has(td.number) .number { font-variant-numeric: tabular-nums; text-align: right; }
+td.number { white-space: nowrap; }
 main th button, main th button:hover { background: none; border: 0; color: #17603f; display: inline; font: inherit; font-weight: 600; min-height: 0; padding: 0; text-align: inherit; }
 main th button:hover { text-decoration: underline; }
 th button::after { content: " \2195"; opacity: 0.45; }

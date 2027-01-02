@@ -21,6 +21,20 @@ class NewBallotForm(forms.Form):
         ]
 
 
+class PastVotesForm(forms.Form):
+    MAX_BYTES = 5 * 1024 * 1024
+    file = forms.FileField(label='CSV file')
+
+    def clean_file(self):
+        upload = self.cleaned_data['file']
+        if upload.size > self.MAX_BYTES:
+            raise forms.ValidationError('The file is larger than 5 MB.')
+        try:
+            return upload.read().decode('utf-8-sig')
+        except UnicodeDecodeError:
+            raise forms.ValidationError('The file is not UTF-8.')
+
+
 class DraftForm(forms.ModelForm):
     """Edit a draft. Dates are whole days in UTC, both included."""
 

@@ -9,10 +9,10 @@ from django.views.decorators.http import require_POST
 
 from members.access import member_required
 
-from . import services, texts
-from .forms import DraftForm, NewBallotForm, VoteForm
+from . import past, services, texts
+from .forms import DraftForm, NewBallotForm, PastVotesForm, VoteForm
 from .github import GitHubError
-from .models import Ballot
+from .models import Ballot, Vote
 
 
 @never_cache
@@ -55,9 +55,22 @@ def ballot_detail(request, pk):
                 f'{ballot.deadline}.',
             )
         return redirect('ballot_detail', pk=ballot.pk)
-    return render(
-        request, 'voting/ballot_detail.html', {'ballot': ballot, 'form': form}
-    )
+    context = {'ballot': ballot, 'form': form}
+    if ballot.is_finalized:
+        context['proposals'] = with_own_votes(ballot, request.member)
+    return render(request, 'voting/ballot_detail.html', context)
+
+
+def with_own_votes(ballot, member):
+    """The proposals, each with the vote of this member only."""
+    own = {
+        vote.proposal_id: vote.get_choice_display()
+        for vote in Vote.objects.filter(member=member, proposal__ballot=ballot)
+    }
+    proposals = list(ballot.proposals.all())
+    for proposal in proposals:
+        proposal.own_vote = own.get(proposal.pk, 'No vote')
+    return proposals
 
 
 def ballot_manager_required(view):
@@ -65,6 +78,25 @@ def ballot_manager_required(view):
         ['voting.add_ballot', 'voting.change_ballot'], raise_exception=True
     )
     return login_required(permitted(view))
+
+
+@never_cache
+@ballot_manager_required
+@permission_required('members.change_member', raise_exception=True)
+def import_votes(request):
+    """Add ballots from before this site. Shows who can't be matched."""
+    posted = request.method == 'POST'
+    form = PastVotesForm(
+        request.POST if posted else None, request.FILES if posted else None
+    )
+    context = {'form': form}
+    if posted and form.is_valid():
+        context['plan'] = plan = past.build_plan(form.cleaned_data['file'])
+        if 'save' in request.POST and not plan.errors:
+            past.apply_plan(plan)
+            context['saved'] = True
+        context['form'] = PastVotesForm()
+    return render(request, 'voting/import_votes.html', context)
 
 
 @ballot_manager_required
