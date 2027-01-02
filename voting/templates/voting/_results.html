@@ -1,13 +1,14 @@
 <div class="table-wrap">
   <table>
     <thead>
-      <tr><th>Proposal</th><th>Result</th><th class="number">Yes</th><th class="number">No</th><th class="number">Abstain</th></tr>
+      <tr><th>Proposal</th><th>Result</th>{% if show_own %}<th>Your vote</th>{% endif %}<th class="number">Yes</th><th class="number">No</th><th class="number">Abstain</th></tr>
     </thead>
     <tbody>
-      {% for proposal in ballot.proposals.all %}
+      {% for proposal in proposals %}
       <tr>
         <td><a href="{{ proposal.url }}">{{ proposal }}</a></td>
         <td><span class="tag{% if not proposal.passes %} none{% endif %}">{{ proposal.passes|yesno:"Passes,Does not pass" }}</span></td>
+        {% if show_own %}<td>{{ proposal.own_vote }}</td>{% endif %}
         <td class="number">{{ proposal.yes }} ({{ proposal.yes_percent }}%)</td>
         <td class="number">{{ proposal.no }} ({{ proposal.no_percent }}%)</td>
         <td class="number">{{ proposal.abstain }}</td>
@@ -16,6 +17,12 @@
     </tbody>
   </table>
 </div>
-<p>{{ ballot.voters }} member{{ ballot.voters|pluralize }} voted. A proposal
+<p>{% if ballot.voters is not None %}{{ ballot.voters }} member{{ ballot.voters|pluralize }} voted. {% endif %}A proposal
   passes with at least 2/3 of the Yes and No votes. Abstentions are not
-  counted.</p>
+  counted.{% if show_own %} Only you can see your vote here.{% endif %}</p>
+{% if show_own and ballot.voters is None %}
+<p>This ballot was held with Google Forms. If you voted but your vote is missing, you
+  may have used another email address. Please tell the
+  <a href="https://pteridogroup.github.io/people.html#coordinating-committee">Coordinating
+    Committee</a> which one.</p>
+{% endif %}

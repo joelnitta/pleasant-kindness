@@ -46,4 +46,9 @@
   <button class="secondary" type="submit" name="test" value="1">Create practice ballot</button>
 </form>
 
+{% if perms.members.change_member %}
+<h2>Past ballots</h2>
+<p><a href="{% url 'import_votes' %}">Import votes from the ballots held with Google Forms</a></p>
+{% endif %}
+
 {% endblock %}

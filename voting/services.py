@@ -32,7 +32,7 @@ def finished_months(count=12):
 
 def next_ballot_number():
     highest = Ballot.objects.aggregate(Max('number'))['number__max']
-    return highest + 1 if highest else FIRST_BALLOT_NUMBER
+    return max((highest or 0) + 1, FIRST_BALLOT_NUMBER)
 
 
 def _lock(ballot):
@@ -143,7 +143,8 @@ def record_votes(ballot, member, choices):
         raise BallotError('Please choose an answer for every proposal.')
     for pk, choice in choices.items():
         Vote.objects.update_or_create(
-            member=member, proposal=proposals[pk], defaults={'choice': choice}
+            member=member, proposal=proposals[pk],
+            defaults={'choice': choice, 'updated_at': timezone.now()},
         )
 
 

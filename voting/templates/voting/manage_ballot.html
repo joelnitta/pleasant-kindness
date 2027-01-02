@@ -36,7 +36,7 @@
 
 {% if ballot.is_finalized %}
 <h2>Result</h2>
-{% include "voting/_results.html" %}
+{% include "voting/_results.html" with proposals=ballot.proposals.all %}
 <h2>Email to members</h2>
 <textarea readonly rows="16" aria-label="Result email">{{ result_email }}</textarea>
 <h2>Comments for GitHub</h2>

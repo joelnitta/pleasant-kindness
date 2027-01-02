@@ -39,6 +39,7 @@ class Ballot(models.Model):
     status = models.CharField(
         max_length=10, choices=Status.choices, default=Status.DRAFT
     )
+    # Not known for ballots held with Google Forms.
     voters = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
@@ -188,7 +189,7 @@ class Vote(models.Model):
         Proposal, on_delete=models.PROTECT, related_name='votes'
     )
     choice = models.CharField(max_length=7, choices=Choice.choices)
-    updated_at = models.DateTimeField(auto_now=True)
+    updated_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         constraints = [

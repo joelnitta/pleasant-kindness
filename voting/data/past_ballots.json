@@ -1,0 +1,686 @@
+[
+ {
+  "number": 1,
+  "month": "2023-07",
+  "proposals": [
+   {
+    "issue_number": 2,
+    "title": "subsume Aenigmopteris into Tectaria",
+    "yes": 66,
+    "no": 0
+   },
+   {
+    "issue_number": 4,
+    "title": "Mucura gen. nov. (Dennstaedtiaceae)",
+    "yes": 64,
+    "no": 2
+   },
+   {
+    "issue_number": 5,
+    "title": "recognize nothgenus xCystocarpium (Cystopteris x Gymnocarpium)",
+    "yes": 60,
+    "no": 3
+   },
+   {
+    "issue_number": 6,
+    "title": "Resurrection of Sitobolium Desv. (Dennstaedtiaceae)",
+    "yes": 63,
+    "no": 2
+   },
+   {
+    "issue_number": 9,
+    "title": "Recognition of xOsmunimunda nothgen. nov.",
+    "yes": 41,
+    "no": 4
+   },
+   {
+    "issue_number": 10,
+    "title": "Recognition of xOsmunasium nothgen. nov.",
+    "yes": 42,
+    "no": 4
+   }
+  ]
+ },
+ {
+  "number": 2,
+  "month": "2023-08",
+  "proposals": [
+   {
+    "issue_number": 12,
+    "title": "Rescue of Spicantopsis (Blechnaceae, Polypodiopsida)",
+    "yes": 67,
+    "no": 3
+   },
+   {
+    "issue_number": 14,
+    "title": "Recognition of Sahashia (Ophioglossaceae)",
+    "yes": 58,
+    "no": 7
+   },
+   {
+    "issue_number": 15,
+    "title": "Recognition of Rouxopteris (Gleicheniaceae)",
+    "yes": 67,
+    "no": 2
+   },
+   {
+    "issue_number": 17,
+    "title": "Recognition of Adetogramma (Polypodiaceae)",
+    "yes": 67,
+    "no": 2
+   },
+   {
+    "issue_number": 18,
+    "title": "Recognition of the nothogenus ×Abacopterella (Thelypteridaceae)",
+    "yes": 51,
+    "no": 5
+   }
+  ]
+ },
+ {
+  "number": 3,
+  "month": "2023-09",
+  "proposals": [
+   {
+    "issue_number": 21,
+    "title": "Recognize nothogenus ×Cyclobotrya in the Dryopteridaceae, and to keep Cyclodium and Polybotrya as distinct",
+    "yes": 56,
+    "no": 7
+   },
+   {
+    "issue_number": 25,
+    "title": "Recognition of Dendroconche (Polypodiaceae)",
+    "yes": 45,
+    "no": 24
+   },
+   {
+    "issue_number": 26,
+    "title": "Recognition of Zealandia (Polypodiaceae)",
+    "yes": 43,
+    "no": 24
+   },
+   {
+    "issue_number": 27,
+    "title": "Recognition of Bosmania (Polypodiaceae)",
+    "yes": 58,
+    "no": 9
+   },
+   {
+    "issue_number": 28,
+    "title": "Recognition of Lecanopteris sensu lato (Polypodiaceae)",
+    "yes": 34,
+    "no": 34
+   },
+   {
+    "issue_number": 31,
+    "title": "Hiya gen. nov. (Dennstaedtiaceae)",
+    "yes": 72,
+    "no": 0
+   }
+  ]
+ },
+ {
+  "number": 4,
+  "month": "2023-10",
+  "proposals": [
+   {
+    "issue_number": 32,
+    "title": "Rescue of Cornopteris and Pseudathyrium (Athyriaceae, Polypodiopsida)",
+    "yes": 54,
+    "no": 6
+   },
+   {
+    "issue_number": 33,
+    "title": "Rescue of Anisocampium (Athyriaceae, Polypodiopsida)",
+    "yes": 56,
+    "no": 4
+   },
+   {
+    "issue_number": 34,
+    "title": "Recognition of Ephemeropteris (Athyriaceae, Polypodiopsida)",
+    "yes": 56,
+    "no": 3
+   },
+   {
+    "issue_number": 35,
+    "title": "Recognition of subfam. Campyloneuroideae,  Adetogrammoideae and Serpocauloideae (Polypodiaceae, Polypodiopsida)",
+    "yes": 45,
+    "no": 11
+   },
+   {
+    "issue_number": 38,
+    "title": "Recognition of nothogenus ×Lindsaeosoria (Lindsaeaceae)",
+    "yes": 53,
+    "no": 4
+   },
+   {
+    "issue_number": 39,
+    "title": "The generic circumscription of Cheilanthes Sw. (Cheilanthoideae, Pteridaceae)",
+    "yes": 25,
+    "no": 27
+   },
+   {
+    "issue_number": 40,
+    "title": "Introducing the new genus Mineirella in the subfamily Cheilanthoideae (Pteridaceae)",
+    "yes": 41,
+    "no": 12
+   },
+   {
+    "issue_number": 41,
+    "title": "Recovery of Pellaeopsis (Pteridaceae)",
+    "yes": 31,
+    "no": 20
+   },
+   {
+    "issue_number": 42,
+    "title": "Recovery of Choristosoria  (Pteridaceae)",
+    "yes": 28,
+    "no": 19
+   },
+   {
+    "issue_number": 44,
+    "title": "Recognition of Dipteridales and Matoniales",
+    "yes": 25,
+    "no": 22
+   }
+  ]
+ },
+ {
+  "number": 5,
+  "month": "2023-11",
+  "proposals": [
+   {
+    "issue_number": 46,
+    "title": "Recognition of Ellipinema (Polypodiaceae) and rejection of synonymization of 6 well-established genera with Lepisorus",
+    "yes": 18,
+    "no": 46
+   },
+   {
+    "issue_number": 47,
+    "title": "Recognize Lepisorus sensu lato (Polypodiaceae), by including Ellipinema, Lemmaphyllum, Paragramma, Neocheiropteris, Neolepisorus, Tricholepidium, and Lepidomicrosorium",
+    "yes": 49,
+    "no": 16
+   },
+   {
+    "issue_number": 48,
+    "title": "Transfer Dryopolystichum from Dryopteridaceae to Lomariopsidaceae",
+    "yes": 75,
+    "no": 3
+   }
+  ]
+ },
+ {
+  "number": 6,
+  "month": "2023-12",
+  "proposals": [
+   {
+    "issue_number": 49,
+    "title": "Recognize Baja (segregated from Cheilanthes)",
+    "yes": 54,
+    "no": 6
+   },
+   {
+    "issue_number": 50,
+    "title": "Rescue of Cornopteris (Athyriaceae, Polypodiopsida)",
+    "yes": 57,
+    "no": 5
+   },
+   {
+    "issue_number": 51,
+    "title": "Conservation of Drynaria over Aglaomorpha",
+    "yes": 56,
+    "no": 4
+   },
+   {
+    "issue_number": 52,
+    "title": "Priority of Crypsinoideae over Drynarioideae and inclusion of Synammia",
+    "yes": 48,
+    "no": 3
+   }
+  ]
+ },
+ {
+  "number": 7,
+  "month": "2024-01",
+  "proposals": [
+   {
+    "issue_number": 55,
+    "title": "Recognize xDryostichum",
+    "yes": 66,
+    "no": 5
+   },
+   {
+    "issue_number": 56,
+    "title": "Recircumscription of Pronephrium to include Nannothelypteris, and recognition of segregate genera Abacopteris, Grypothrix and Menisciopsis (Thelypteridoideae; Thelypteridaceae)",
+    "yes": 73,
+    "no": 0
+   },
+   {
+    "issue_number": 57,
+    "title": "Recircumscription of Pneumatopteris, and recognition of segregate genera Hoiokula, Pakau, and Reholttumia (Thelypteridoideae; Thelypteridaceae)",
+    "yes": 75,
+    "no": 1
+   },
+   {
+    "issue_number": 58,
+    "title": "Recognition of Pelazoneuron as a segregate of Christella (Thelypteridoideae; Thelypteridaceae)",
+    "yes": 74,
+    "no": 0
+   },
+   {
+    "issue_number": 59,
+    "title": "Submersion of Parathelypteris into Amauropelta s.l. and Coryphopteris (Thelypteridoideae; Thelypteridaceae)",
+    "yes": 75,
+    "no": 0
+   },
+   {
+    "issue_number": 60,
+    "title": "Recognition of Strophocaulon as a segregate of Sphaerostephanos (Thelypteridoideae; Thelypteridaceae)",
+    "yes": 74,
+    "no": 1
+   },
+   {
+    "issue_number": 61,
+    "title": "Recognition of Leptogramma as a segregate of Stegnogramma (Thelypteridoideae; Thelypteridaceae)",
+    "yes": 72,
+    "no": 5
+   },
+   {
+    "issue_number": 62,
+    "title": "Recircumscription of Dennstaedtia to include Leptolepia and Oenotrichia",
+    "yes": 75,
+    "no": 2
+   }
+  ]
+ },
+ {
+  "number": 8,
+  "month": "2024-02",
+  "proposals": [
+   {
+    "issue_number": 64,
+    "title": "Recognition of Gastoniella (Pteridoideae, Pteridaceae)",
+    "yes": 49,
+    "no": 21
+   },
+   {
+    "issue_number": 65,
+    "title": "Additionally recognizing the genus Microschizaea in the family Schizaeaceae.",
+    "yes": 45,
+    "no": 20
+   },
+   {
+    "issue_number": 66,
+    "title": "Recognition of Hovenkampia segregated from Pyrrosia s.l. (Polypodiaceae)",
+    "yes": 43,
+    "no": 14
+   },
+   {
+    "issue_number": 67,
+    "title": "Resurrection of Polydictyum from a synonym of Tectaria",
+    "yes": 61,
+    "no": 9
+   },
+   {
+    "issue_number": 68,
+    "title": "Recognition of Arthropteridaceae and Pteridryaceae (Polypodiineae)",
+    "yes": 47,
+    "no": 18
+   }
+  ]
+ },
+ {
+  "number": 9,
+  "month": "2024-03",
+  "proposals": [
+   {
+    "issue_number": 69,
+    "title": "Recognition of Goswamia, Haukia, and Whittieria, segregates of Ophioglossum s.l.",
+    "yes": 34,
+    "no": 44
+   },
+   {
+    "issue_number": 71,
+    "title": "recognition of xApseudathyrium and xCornoathyrium",
+    "yes": 62,
+    "no": 12
+   }
+  ]
+ },
+ {
+  "number": 10,
+  "month": "2024-04",
+  "proposals": [
+   {
+    "issue_number": 72,
+    "title": "Recognition of Calligrammitis, Devolia, and Glabrigrammitis, segregates of Oreogrammitis s.l. (Grammitidoideae; Polypodiaceae)",
+    "yes": 49,
+    "no": 12
+   },
+   {
+    "issue_number": 73,
+    "title": "Recognition of the old genus Physematium (Woodsiaceae)",
+    "yes": 30,
+    "no": 35
+   },
+   {
+    "issue_number": 74,
+    "title": "Recognition of ×Woodsimatium (Woodsiaceae)",
+    "yes": 27,
+    "no": 33
+   },
+   {
+    "issue_number": 75,
+    "title": "Resurrection of Huperziaceae (Lycopodiales)",
+    "yes": 20,
+    "no": 61
+   },
+   {
+    "issue_number": 76,
+    "title": "Recognition of Lycopodiastroideae (Lycopodiaceae)",
+    "yes": 32,
+    "no": 43
+   }
+  ]
+ },
+ {
+  "number": 11,
+  "month": "2024-06",
+  "proposals": [
+   {
+    "issue_number": 80,
+    "title": "Recognition of Gymnosphaera (Cyatheaceae) as a distinct genus",
+    "yes": 67,
+    "no": 10
+   }
+  ]
+ },
+ {
+  "number": 12,
+  "month": "2024-07",
+  "proposals": [
+   {
+    "issue_number": 81,
+    "title": "Recognize Selliguea s.l. including Arthromeris, Gymnogrammitis, Himalayopteris, Paraselliguea, Phymatopteris, Pichisermollodes, Polypodiopteris, and Selliguea",
+    "yes": 45,
+    "no": 24
+   },
+   {
+    "issue_number": 82,
+    "title": "Submersion of Homalosorus into Diplaziopsis",
+    "yes": 51,
+    "no": 17
+   }
+  ]
+ },
+ {
+  "number": 13,
+  "month": "2024-09",
+  "proposals": [
+   {
+    "issue_number": 85,
+    "title": "Proposal to recognize Aenigmatogrammitis, Boonkerdia, Grammitastrum, Howeogrammitis, Nanogrammitis, Oxygrammitis, Rouhania, and Thalassogrammitis (Grammitidoideae, Polypodiaceae)",
+    "yes": 57,
+    "no": 12
+   },
+   {
+    "issue_number": 86,
+    "title": "Recognition of Adiantoideae (Pteridaceae)",
+    "yes": 65,
+    "no": 17
+   },
+   {
+    "issue_number": 87,
+    "title": "Sinking Rhizoglossum into Ophioglossum (Ophioglossaceae)",
+    "yes": 56,
+    "no": 9
+   }
+  ]
+ },
+ {
+  "number": 14,
+  "month": "2024-12",
+  "proposals": [
+   {
+    "issue_number": 92,
+    "title": "Recognize seven subfamilies of Dryopteridaceae: Dryopteridoideae, Ctenitidoideae, Elaphoglossoideae, Lastreopsidoideae, Pleocnemioideae, Polybotryoideae, Polystichopsidoideae",
+    "yes": 67,
+    "no": 8
+   },
+   {
+    "issue_number": 93,
+    "title": "Sinking Arthrobotrya into Teratophyllum (Dryopteridaceae)",
+    "yes": 55,
+    "no": 10
+   },
+   {
+    "issue_number": 94,
+    "title": "Recognition of Pseudarachniodes (Dryopteridaceae)",
+    "yes": 57,
+    "no": 9
+   }
+  ]
+ },
+ {
+  "number": 15,
+  "month": "2025-02",
+  "proposals": [
+   {
+    "issue_number": 95,
+    "title": "Treatment of Atalopteris as a synonym of Ctenitis (Dryopteridaceae)",
+    "yes": 78,
+    "no": 0
+   }
+  ]
+ },
+ {
+  "number": 16,
+  "month": "2025-06",
+  "proposals": [
+   {
+    "issue_number": 97,
+    "title": "A phylogenetically informed generic reclassification of the hemionitid ferns",
+    "yes": 83,
+    "no": 3
+   }
+  ]
+ },
+ {
+  "number": 17,
+  "month": "2025-07",
+  "proposals": [
+   {
+    "issue_number": 98,
+    "title": "Ynesmexia: A novel genus uniting morphologically disparate cheilanthoid ferns (Pteridaceae)",
+    "yes": 67,
+    "no": 4
+   },
+   {
+    "issue_number": 99,
+    "title": "Recognition of Onychioideae (Pteridaceae)",
+    "yes": 24,
+    "no": 39
+   },
+   {
+    "issue_number": 101,
+    "title": "Elevating the subfamilies of Pteridaceae to family level",
+    "yes": 35,
+    "no": 35
+   }
+  ]
+ },
+ {
+  "number": 18,
+  "month": "2025-08",
+  "proposals": [
+   {
+    "issue_number": 102,
+    "title": "Recognition of Parrisia",
+    "yes": 54,
+    "no": 2
+   },
+   {
+    "issue_number": 103,
+    "title": "Subsuming Zygophlebia into Enterosora",
+    "yes": 55,
+    "no": 3
+   },
+   {
+    "issue_number": 106,
+    "title": "Recognition of ×Phlebosia (Polypodiaceae)",
+    "yes": 15,
+    "no": 32
+   },
+   {
+    "issue_number": 107,
+    "title": "Subsuming Radiogrammitis and Themelium into Oreogrammitis",
+    "yes": 51,
+    "no": 0
+   }
+  ]
+ },
+ {
+  "number": 19,
+  "month": "2025-09",
+  "proposals": [
+   {
+    "issue_number": 108,
+    "title": "Recognition of ×Christelliopsis (Thelypteridaceae)",
+    "yes": 47,
+    "no": 5
+   }
+  ]
+ },
+ {
+  "number": 20,
+  "month": "2025-12",
+  "proposals": [
+   {
+    "issue_number": 111,
+    "title": "Recognize a broadly construed Selliguea",
+    "yes": 63,
+    "no": 5
+   }
+  ]
+ },
+ {
+  "number": 21,
+  "month": "2026-01",
+  "proposals": [
+   {
+    "issue_number": 112,
+    "title": "Raising the subgenera of Equisetum to genus level: second round",
+    "yes": 30,
+    "no": 47
+   },
+   {
+    "issue_number": 113,
+    "title": "Recognition of Sticheroides as a segregate of Sticherus (Gleicheniaceae, Polypodiopsida)",
+    "yes": 72,
+    "no": 4
+   },
+   {
+    "issue_number": 114,
+    "title": "Recognize Dendroconche and Zealandia",
+    "yes": 50,
+    "no": 15
+   }
+  ]
+ },
+ {
+  "number": 22,
+  "month": "2026-02",
+  "proposals": [
+   {
+    "issue_number": 116,
+    "title": "Recognition of Brownseya",
+    "yes": 67,
+    "no": 14
+   },
+   {
+    "issue_number": 117,
+    "title": "Recognize Podosorus",
+    "yes": 75,
+    "no": 6
+   }
+  ]
+ },
+ {
+  "number": 23,
+  "month": "2026-03",
+  "proposals": [
+   {
+    "issue_number": 118,
+    "title": "Recognition of Kirkpatrickia (Cheilanthoideae; Pteridaceae)",
+    "yes": 56,
+    "no": 11
+   },
+   {
+    "issue_number": 119,
+    "title": "Recognition of Windhamia (Cheilanthoideae; Pteridaceae)",
+    "yes": 59,
+    "no": 11
+   },
+   {
+    "issue_number": 120,
+    "title": "Recognition of Sericopteris and resurrection of Paraceterach",
+    "yes": 35,
+    "no": 25
+   }
+  ]
+ },
+ {
+  "number": 24,
+  "month": "2026-04",
+  "proposals": [
+   {
+    "issue_number": 121,
+    "title": "Recognition of Matoniales (encompassing Matoniaceae and Dipteridaceae).",
+    "yes": 83,
+    "no": 5
+   }
+  ]
+ },
+ {
+  "number": 25,
+  "month": "2026-06",
+  "proposals": [
+   {
+    "issue_number": 146,
+    "title": "Recognition of Cryptocaulaceae (Polypodiales)",
+    "yes": 79,
+    "no": 3
+   },
+   {
+    "issue_number": 147,
+    "title": "Recognition of Cryptocaulon (Cryptocaulaceae, Polypodiales)",
+    "yes": 79,
+    "no": 2
+   }
+  ]
+ },
+ {
+  "number": 26,
+  "month": "2026-08",
+  "proposals": [
+   {
+    "issue_number": 153,
+    "title": "Recognition of Neoschizaea V.S.Silva, A.Santiago & T.E.Almeida (Schizaeaceae, Polypodiopsida)",
+    "yes": 76,
+    "no": 3
+   }
+  ]
+ },
+ {
+  "number": 27,
+  "month": "2026-10",
+  "proposals": [
+   {
+    "issue_number": 161,
+    "title": "Recognition of the new Australian grammitid segregate Phaneroloma",
+    "yes": 48,
+    "no": 4
+   }
+  ]
+ }
+]

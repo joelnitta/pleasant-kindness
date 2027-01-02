@@ -121,6 +121,20 @@ Nobody, including staff, can see individual votes on the site. They are linked
 to members in the database so that people can change them, so keep database
 access limited.
 
+### Ballots held with Google Forms
+
+Members can see the results of earlier ballots, and their own votes, once staff
+have uploaded the voting record under **Staff → Manage ballots → Import votes**.
+
+- The Yes and No counts are the ones posted on GitHub, stored in
+  `voting/data/past_ballots.json`. They can differ slightly from the record. To add
+  a later Google Forms ballot, add it there first.
+- The record is a CSV file with the columns `ballot_number`, `proposal`, `name`,
+  `email`, `vote` and `timestamp`. Abstentions are counted from it, because they
+  were not posted. It holds personal data: never commit it to git.
+- Votes are linked to members by email address. The page lists addresses that match
+  nobody. Add them to the right members and import the same file again.
+
 GitHub limits anonymous requests. If creating a draft often fails, or GitHub
 usernames in **Settings** often can't be checked, set
 `GITHUB_TOKEN` to a token with no permissions (public read access is enough).
