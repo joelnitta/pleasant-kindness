@@ -133,7 +133,8 @@ have uploaded the voting record under **Staff → Manage ballots → Import vote
   `email`, `vote` and `timestamp`. Abstentions are counted from it, because they
   were not posted. It holds personal data: never commit it to git.
 - Votes are linked to members by email address. The page lists addresses that match
-  nobody. Add them to the right members and import the same file again.
+  nobody. In the file, replace them with the members' current addresses, and import it
+  again.
 
 GitHub limits anonymous requests. If creating a draft often fails, or GitHub
 usernames in **Settings** often can't be checked, set

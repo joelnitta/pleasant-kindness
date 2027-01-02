@@ -32,9 +32,8 @@
 {% if plan.unmatched %}
 <h3>Not matched to a member</h3>
 <p>Votes from these addresses are left out, but still count in the results. To add
-  them, list the address in the <code>other_emails</code> column under
-  <a href="{% url 'import_members' %}">Import members</a>, or add it to the
-  member in the admin. Then import the same file again.</p>
+  them, replace the address in the file with the one that the member has on this
+  site, and import the file again.</p>
 <div class="table-wrap">
   <table>
     <thead><tr><th>Name</th><th>Email</th><th>Voted in ballots</th></tr></thead>
