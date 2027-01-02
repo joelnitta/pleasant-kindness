@@ -1,6 +1,9 @@
 from django import forms
+from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
+from members.connect import SERVICES
 from members.forms import clean_orcid
 
 from .applications import available_taxa, can_edit, editable_taxa
@@ -56,6 +59,18 @@ class ApplicationForm(forms.Form):
         self.member = member
         self.fields['orcid'].initial = member.orcid
         self.fields['orcid_name'].initial = str(member)
+        if member.orcid_is_verified:
+            self.fields['orcid'].disabled = True
+            self.fields['orcid'].help_text = format_html(
+                'Verified. To change it, disconnect it in your '
+                '<a href="{}#accounts">settings</a> first.', reverse('settings')
+            )
+        elif SERVICES['orcid'].is_available:
+            self.fields['orcid'].help_text += format_html(
+                ' To show that it is yours, connect it in your '
+                '<a href="{}#accounts">settings</a> before you apply.',
+                reverse('settings'),
+            )
 
     def clean_orcid(self):
         return clean_orcid(self.cleaned_data['orcid'], self.member)

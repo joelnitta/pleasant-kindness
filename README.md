@@ -93,6 +93,9 @@ have edited their own details under **Settings**. To end someone's access, untic
 When a member changes their email address, everyone with permission to change
 members gets an email, so that the ourppg Google Group can be updated too.
 
+Members can type their ORCID iD and GitHub username, or prove that they are theirs
+by connecting the accounts. See [Connected accounts](#connected-accounts).
+
 Member data is personal data: never commit it to git.
 
 ## Voting
@@ -296,6 +299,34 @@ the deploy log, so members cannot finish signing up.
    ```
 
 Resend's free plan allows 100 emails a day, so invite members in batches.
+
+### Connected accounts
+
+Members can connect ORCID and GitHub under **Settings**, to prove that an ORCID iD
+or GitHub username is theirs. It is not a way to log in, and the site keeps no
+access to their accounts. Each button appears once its two variables are set.
+
+- A verified ID can't be edited until the member disconnects it, and imports never
+  replace it. If staff change it in the admin, it is no longer verified.
+- If another member had typed the same ID, it is removed there and staff who can
+  change members get an email.
+- Staff see on curator applications whether the ORCID iD is verified.
+
+**ORCID:** log in at [orcid.org](https://orcid.org), then select your name →
+**Developer tools**. The credentials are free for non-commercial use, belong to one
+person and can't be transferred. Each person can have only one set.
+([Terms](https://info.orcid.org/public-client-terms-of-service/))
+
+**GitHub:** in the `pteridogroup` organization, go to **Settings → Developer
+settings → OAuth apps → New OAuth app**.
+
+| Service | Redirect or callback address | Railway variables |
+|---|---|---|
+| ORCID | `https://your-site/settings/connect/orcid/callback/` | `ORCID_CLIENT_ID`, `ORCID_CLIENT_SECRET` |
+| GitHub | `https://your-site/settings/connect/github/callback/` | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
+
+The address must match the site's exactly. If the site gets a new domain, add the
+new addresses at both services first.
 
 ### Backups
 

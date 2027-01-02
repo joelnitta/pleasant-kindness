@@ -67,7 +67,7 @@ main.wrap { padding-top: 36px; padding-bottom: 56px; }
 .cards .card { align-items: flex-start; display: flex; flex-direction: column; margin: 0; }
 .cards .card > .button:last-child { margin-top: auto; }
 .card.row { align-items: center; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
-.card.row h2, .card.row p { margin-bottom: 0; }
+.card.row h2, .card.row p, .card.row form { margin-bottom: 0; }
 
 .figures { display: flex; flex-wrap: wrap; gap: 16px 36px; }
 .figures strong { display: block; font-size: 40px; line-height: 1.1; }
@@ -98,6 +98,7 @@ main input:not([type=checkbox], [type=radio], [type=file]), main select, main te
   background: #fff; border: 1px solid #8c9a92; border-radius: 8px; color: inherit; font: inherit;
   max-width: 100%; min-height: 44px; padding: 9px 12px; width: 100%;
 }
+main input:disabled { background: #eceeed; }
 .helptext { display: block; font-size: 15px; margin-top: 6px; }
 fieldset { border: 1px solid #d5dfd8; border-radius: 12px; margin: 0 0 20px; min-width: 0; padding: 20px 24px; }
 /* Floated, so that a long legend does not break the border. */

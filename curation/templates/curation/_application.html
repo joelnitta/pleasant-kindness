@@ -1,7 +1,8 @@
 <fieldset>
   <legend>{{ application.member }}</legend>
   <p>Name in ORCID profile: {{ application.orcid_name }}<br>
-    ORCID iD: <a href="https://orcid.org/{{ application.orcid }}" target="_blank" rel="noopener">{{ application.orcid }}</a><br>
+    ORCID iD: <a href="https://orcid.org/{{ application.orcid }}" target="_blank" rel="noopener">{{ application.orcid }}</a>
+    <span class="tag{% if not application.orcid_is_verified %} none{% endif %}">{{ application.orcid_is_verified|yesno:"Verified,Not verified" }}</span><br>
     Email: {{ application.member.user.email|default:"none" }}<br>
     Sent: {{ application.submitted_at|date:"j F Y" }}{% if application.decided_at %}<br>
     {{ application.get_status_display }} on {{ application.decided_at|date:"j F Y" }}{% if application.decided_by %} by {% firstof application.decided_by.member application.decided_by %}{% endif %}{% endif %}</p>

@@ -87,6 +87,12 @@ class DetailsForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, label_suffix='', **kwargs)
+        for name in ('orcid', 'github_username'):
+            if self.instance.has_verified(name):
+                self.fields[name].disabled = True
+                self.fields[name].help_text = (
+                    'Verified. To change it, disconnect it below first.'
+                )
 
     def clean_orcid(self):
         value = self.cleaned_data['orcid']

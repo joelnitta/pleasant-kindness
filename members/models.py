@@ -37,6 +37,14 @@ class Member(models.Model):
             'Enter only the username, like fern-frond.',
         )],
     )
+    # What ORCID and GitHub confirmed. An ID counts as verified only while it is
+    # the same as this, so changing it anywhere makes it unverified again.
+    verified_orcid = models.CharField(
+        'verified ORCID iD', max_length=19, blank=True, editable=False
+    )
+    verified_github_username = models.CharField(
+        max_length=39, blank=True, editable=False
+    )
     is_active = models.BooleanField(
         'active',
         default=True,
@@ -60,9 +68,26 @@ class Member(models.Model):
 
     class Meta:
         ordering = ['last_name', 'first_name']
+        constraints = [
+            models.UniqueConstraint(
+                fields=[field],
+                condition=~models.Q(**{field: ''}),
+                name=f'one_member_per_{field}',
+            )
+            for field in ('verified_orcid', 'verified_github_username')
+        ]
 
     def __str__(self):
         return f'{self.first_name} {self.last_name}'.strip()
+
+    def has_verified(self, field):
+        """Whether the member proved that their ID in this field is theirs."""
+        value = getattr(self, field)
+        return bool(value) and value == getattr(self, f'verified_{field}')
+
+    @property
+    def orcid_is_verified(self):
+        return self.has_verified('orcid')
 
     @property
     def greeting_name(self):

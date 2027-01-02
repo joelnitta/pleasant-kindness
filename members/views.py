@@ -5,14 +5,19 @@ from allauth.account.models import EmailAddress
 from allauth.core import ratelimit
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
+from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 
 from .access import member_required
+from .connect import SERVICES, ConnectError, connections, save_verified
 from .forms import DetailsForm, EmailForm, LeaderboardForm, MemberUploadForm
 from .importer import apply_plan, build_plan
 from .models import Member
+from .notify import email_staff
 
 
 @login_required
@@ -104,6 +109,7 @@ def settings(request):
         'details_form': details_form,
         'email_form': email_form,
         'leaderboard_form': leaderboard_form,
+        'connections': connections(member),
         'pending': pending,
         'countries': countries.values_list('country', flat=True).distinct(),
     })
@@ -123,3 +129,77 @@ def change_email(request, pending, email):
             'We sent an email to this address a moment ago. Please wait a few '
             'minutes before you try again.',
         )
+
+
+def find_service(slug):
+    if slug not in SERVICES:
+        raise Http404
+    return SERVICES[slug]
+
+
+def callback_url(request, service):
+    """Must be registered with the service, exactly like this."""
+    return request.build_absolute_uri(
+        reverse('connect_callback', args=[service.slug])
+    )
+
+
+def back_to_accounts():
+    return redirect(reverse('settings') + '#accounts')
+
+
+@require_POST
+@member_required
+def connect_account(request, slug):
+    """Send a member to ORCID or GitHub, to prove that an ID is theirs."""
+    service = find_service(slug)
+    if not service.is_available:
+        raise Http404
+    return redirect(
+        service.start(request.session, callback_url(request, service))
+    )
+
+
+@never_cache
+@member_required
+def connect_callback(request, slug):
+    """ORCID or GitHub sends the member back here."""
+    service = find_service(slug)
+    member = request.member
+    try:
+        value = service.finish(
+            request.session, request.GET, callback_url(request, service)
+        )
+        others = save_verified(member, service, value)
+    except ConnectError as error:
+        messages.error(request, str(error))
+        return back_to_accounts()
+    messages.success(request, f'Your {service.id_name} {value} is now verified.')
+    for other in others:
+        url = request.build_absolute_uri(
+            reverse('admin:members_member_change', args=[other.pk])
+        )
+        email_staff(
+            'members.change_member',
+            f'Two PPG members had the same {service.id_name}',
+            f'{member} has proved that the {service.id_name} {value} is theirs. '
+            f'It was also entered for {other}, so we removed it there.\n\n'
+            'If they are the same person, please merge the two records.\n\n'
+            f'Record of {other}: {url}\n',
+        )
+    return back_to_accounts()
+
+
+@require_POST
+@member_required
+def disconnect_account(request, slug):
+    """Keep the ID, but as one that the member typed."""
+    service = find_service(slug)
+    setattr(request.member, service.verified_field, '')
+    request.member.save(update_fields=[service.verified_field])
+    messages.success(
+        request,
+        f'{service.name} is disconnected. Your {service.id_name} is still saved, '
+        'but no longer verified.',
+    )
+    return back_to_accounts()

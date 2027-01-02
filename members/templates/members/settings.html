@@ -19,6 +19,33 @@
   <button type="submit" name="save" value="details">Save details</button>
 </form>
 
+{% if connections %}
+<h2 id="accounts">Connected accounts</h2>
+<p>Sign in to these accounts to show that they are yours. You still log in to this
+  site with your email address. We can only see who you are, and can't change
+  anything in your accounts.</p>
+{% for row in connections %}
+<div class="card row">
+  <div>
+    <h3>{{ row.service.name }}</h3>
+    <p>{% if row.value %}{{ row.value }}
+      <span class="tag{% if not row.verified %} none{% endif %}">{{ row.verified|yesno:"Verified,Not verified" }}</span>{% else %}Not connected{% endif %}</p>
+  </div>
+  {% if row.verified %}
+  <form method="post" action="{% url 'disconnect_account' row.service.slug %}">
+    {% csrf_token %}
+    <button class="secondary" type="submit">Disconnect {{ row.service.name }}</button>
+  </form>
+  {% else %}
+  <form method="post" action="{% url 'connect_account' row.service.slug %}">
+    {% csrf_token %}
+    <button type="submit">Connect {{ row.service.name }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
+{% endif %}
+
 <h2 id="email">Email address</h2>
 <p>You log in with <strong>{{ request.user.email }}</strong>.</p>
 <p>Please use the same address here and for the <strong>ourppg</strong> Google
