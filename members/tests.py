@@ -1,7 +1,6 @@
 import re
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
-import requests
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -192,19 +191,6 @@ class SettingsTests(TestCase):
         MemberEmail.objects.create(member=self.other, email='moss@example.org')
         self.client.force_login(self.user)
         self.url = reverse('settings')
-        # No test may ask the real GitHub.
-        patcher = patch('members.github.requests.get')
-        self.github = patcher.start()
-        self.addCleanup(patcher.stop)
-        self.github_answers(200, login='Fern-Frond', type='User')
-
-    def github_answers(self, status, **data):
-        response = Mock(status_code=status)
-        response.json.return_value = data
-        if status >= 400:
-            response.raise_for_status.side_effect = requests.HTTPError(status)
-        self.github.side_effect = None
-        self.github.return_value = response
 
     def save_details(self, **data):
         return self.client.post(self.url, {'save': 'details', **data})
@@ -248,82 +234,28 @@ class SettingsTests(TestCase):
 
     def test_details(self):
         response = self.save_details(
-            orcid='https://orcid.org/0000-0002-1825-0097', institution='Kew',
+            institution='Kew',
             other_institutions=' Herbarium A, Room 1 \r\n\r\nGarden B',
             country='UK')
         self.assertRedirects(response, self.url)
         self.member.refresh_from_db()
         self.assertEqual(
-            (self.member.orcid, self.member.institution,
-             self.member.other_institutions, self.member.country),
-            ('0000-0002-1825-0097', 'Kew', 'Herbarium A, Room 1\nGarden B', 'UK'))
+            (self.member.institution, self.member.other_institutions,
+             self.member.country),
+            ('Kew', 'Herbarium A, Room 1\nGarden B', 'UK'))
         self.assertIsNotNone(self.member.details_edited_at)
-        self.save_details(orcid='')
-        self.member.refresh_from_db()
-        self.assertEqual(self.member.orcid, '')
 
-    def test_orcid_must_be_valid_and_unused(self):
-        for orcid in ['0000-0002-1825-0098', 'nonsense', self.other.orcid]:
-            with self.subTest(orcid):
-                response = self.save_details(orcid=orcid)
-                self.assertTrue(response.context['details_form'].errors)
-        self.member.refresh_from_db()
-        self.assertEqual(self.member.orcid, '')
-
-    def test_github_username(self):
-        for value in ['Fern-Frond', '@Fern-Frond', 'github.com/Fern-Frond',
-                      'https://github.com/Fern-Frond/']:
-            with self.subTest(value):
-                self.save_details(github_username='')
-                self.save_details(github_username=value)
-                self.member.refresh_from_db()
-                self.assertEqual(self.member.github_username, 'Fern-Frond')
-        self.other.github_username = 'moss'
-        self.other.save()
-        self.github.reset_mock()
-        for value in ['MOSS', 'two words', 'fern@example.org', 'a--b', '-a',
-                      'github.com/pteridogroup/ppg', 'a' * 40]:
-            with self.subTest(value):
-                response = self.save_details(github_username=value)
-                self.assertIn(
-                    'github_username', response.context['details_form'].errors)
-        self.github.assert_not_called()
-        self.member.refresh_from_db()
-        self.assertEqual(self.member.github_username, 'Fern-Frond')
-
-    def test_github_username_must_exist(self):
-        for status, data in [
-            (404, {}), (200, {'login': 'kew', 'type': 'Organization'}),
-        ]:
-            with self.subTest(status):
-                self.github_answers(status, **data)
-                response = self.save_details(github_username='fern-frond')
-                self.assertContains(response, 'no personal account')
-        # Saved as GitHub writes it, and not checked again if it stays the same.
-        self.github_answers(200, login='Fern-Frond', type='User')
-        self.save_details(github_username='fern-frond')
-        self.github.reset_mock()
-        self.save_details(github_username='Fern-Frond', country='UK')
-        self.github.assert_not_called()
+    def test_ids_cannot_be_typed(self):
+        page = self.client.get(self.url)
+        for field in ['orcid', 'github_username']:
+            self.assertNotContains(page, f'name="{field}"')
+        self.save_details(
+            orcid='0000-0002-1825-0097', github_username='fern-frond',
+            country='UK')
         self.member.refresh_from_db()
         self.assertEqual(
-            (self.member.github_username, self.member.country),
-            ('Fern-Frond', 'UK'))
-
-    def test_github_problems_do_not_block_saving(self):
-        for number, problem in enumerate(['timeout', 403, 500]):
-            with self.subTest(problem), \
-                    self.assertLogs('members.forms', 'WARNING'):
-                if problem == 'timeout':
-                    self.github.side_effect = requests.Timeout
-                else:
-                    self.github_answers(problem)
-                response = self.client.post(
-                    self.url, {'save': 'details',
-                               'github_username': f'fern-{number}'}, follow=True)
-                self.assertContains(response, 'could not check')
-                self.member.refresh_from_db()
-                self.assertEqual(self.member.github_username, f'fern-{number}')
+            (self.member.orcid, self.member.github_username, self.member.country),
+            ('', '', 'UK'))
 
     def test_import_keeps_what_members_edited(self):
         self.save_details(institution='Kew', country='UK')

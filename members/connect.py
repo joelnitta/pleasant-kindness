@@ -156,7 +156,7 @@ SERVICES = {service.slug: service for service in (Orcid(), GitHub())}
 
 @transaction.atomic
 def save_verified(member, service, value):
-    """Save a verified ID. Returns members who had only typed the same one."""
+    """Save a verified ID. Returns members who had the same one, unverified."""
     same = Member.objects.select_for_update().exclude(pk=member.pk).filter(
         **{f'{service.field}__iexact': value}
     )
@@ -181,14 +181,11 @@ def save_verified(member, service, value):
 
 def connections(member):
     """The services to show on the settings page."""
-    rows = [
+    return [
         {
             'service': service,
             'value': getattr(member, service.field),
             'verified': member.has_verified(service.field),
         }
         for service in SERVICES.values()
-    ]
-    return [
-        row for row in rows if row['verified'] or row['service'].is_available
     ]

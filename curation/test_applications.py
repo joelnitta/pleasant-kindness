@@ -23,14 +23,15 @@ class ApplicationTests(CurationTestCase):
         self.user = get_user_model().objects.create_user(
             'rose', 'rose@example.org')
         self.member = Member.objects.create(
-            first_name='Rose', last_name='Flower', user=self.user)
+            first_name='Rose', last_name='Flower', user=self.user,
+            orcid=ROSE, verified_orcid=ROSE)
         self.client.force_login(self.user)
         self.reviewer = get_user_model().objects.create_superuser(
             'boss', 'boss@example.org')
 
     def send(self, **changes):
         data = {
-            'orcid': ROSE, 'orcid_name': 'Rose Flower', 'taxa': 'Tectaria',
+            'orcid_name': 'Rose Flower', 'taxa': 'Tectaria',
             'reason': 'I study <b>them</b>.', 'logged_in': 'on',
             'conduct': 'on', 'guidelines': 'on', 'public': 'on',
         } | changes
@@ -52,30 +53,38 @@ class ApplicationTests(CurationTestCase):
             [TECTARIA, 'genus', 'Tectaria'],
             [DAVALLIACEAE, 'family', 'Davalliaceae'],
         ])
-        self.member.refresh_from_db()
-        self.assertEqual(self.member.orcid, ROSE)
+        self.assertEqual(application.orcid, ROSE)
 
-    def test_staff_see_whether_the_orcid_is_verified(self):
-        keys = {'ORCID_CLIENT_ID': 'a', 'ORCID_CLIENT_SECRET': 'b'}
-        self.assertNotContains(self.client.get(URL), 'before you apply')
-        with patch.dict('os.environ', keys):
-            self.assertContains(self.client.get(URL), 'before you apply')
-        self.send()
-        self.client.force_login(self.reviewer)
-        self.assertContains(self.client.get(STAFF_URL), 'Not verified')
-        Member.objects.filter(pk=self.member.pk).update(verified_orcid=ROSE)
-        page = self.client.get(STAFF_URL)
-        self.assertContains(page, '>Verified<')
-        self.assertNotContains(page, 'Not verified')
-
-    def test_a_verified_orcid_cannot_be_replaced(self):
+    def set_orcid(self, orcid, verified=True):
         Member.objects.filter(pk=self.member.pk).update(
-            orcid=ROSE, verified_orcid=ROSE)
-        self.assertContains(self.client.get(URL), 'disconnect it')
+            orcid=orcid, verified_orcid=orcid if verified else '')
+
+    def test_needs_a_connected_orcid_account(self):
+        for orcid in ['', ROSE]:
+            with self.subTest(orcid):
+                self.set_orcid(orcid, verified=False)
+                page = self.send()
+                self.assertContains(page, 'connect your ORCID account')
+                self.assertNotContains(page, 'Send application')
+        self.assertFalse(CuratorApplication.objects.exists())
+        self.set_orcid(ROSE)
+        self.assertContains(self.client.get(URL), 'Send application')
+
+    def test_orcid_cannot_be_typed(self):
+        self.assertNotContains(self.client.get(URL), 'name="orcid"')
         self.send(orcid=ZOE)
         self.assertEqual(CuratorApplication.objects.get().orcid, ROSE)
         self.member.refresh_from_db()
-        self.assertTrue(self.member.orcid_is_verified)
+        self.assertEqual(self.member.orcid, ROSE)
+
+    def test_staff_see_whether_it_is_still_verified(self):
+        self.send()
+        self.client.force_login(self.reviewer)
+        page = self.client.get(STAFF_URL)
+        self.assertContains(page, '>Verified<')
+        self.assertNotContains(page, 'Not verified')
+        self.set_orcid('')
+        self.assertContains(self.client.get(STAFF_URL), 'Not verified')
 
     def test_reviewers_get_an_email_without_personal_details(self):
         self.send()
@@ -91,9 +100,8 @@ class ApplicationTests(CurationTestCase):
         self.assertEqual(CuratorApplication.objects.count(), 1)
 
     def test_invalid_applications(self):
-        Member.objects.create(first_name='A', last_name='B', orcid=ANN)
         for changes in [
-            {'orcid': '0000'}, {'orcid': ANN}, {'orcid_name': ''},
+            {'orcid_name': ''},
             {'taxa': 'Humata'}, {'taxa': 'Tectaria, Nonsense'}, {'taxa': ','},
             {'reason': ''}, {'logged_in': None}, {'conduct': None},
             {'guidelines': None}, {'public': None},
@@ -108,10 +116,11 @@ class ApplicationTests(CurationTestCase):
         """Including a genus in their family."""
         for orcid in [ZOE, ANN]:
             with self.subTest(orcid):
-                self.assertContains(
-                    self.send(orcid=orcid, taxa='Davallia'), 'already edit')
+                self.set_orcid(orcid)
+                self.assertContains(self.send(taxa='Davallia'), 'already edit')
+        self.set_orcid(ZOE)
         self.assertContains(
-            self.send(orcid=ZOE, taxa='Davalliaceae'), 'has been sent')
+            self.send(taxa='Davalliaceae'), 'has been sent')
 
     def test_one_pending_application_at_a_time(self):
         self.send()

@@ -146,7 +146,7 @@ class ConnectTests(TestCase):
         self.assertEqual(
             (self.member.orcid, self.member.github_username), ('', ''))
 
-    def test_verified_ids_win_over_typed_ones(self):
+    def test_verified_ids_win_over_others(self):
         get_user_model().objects.create_superuser('boss', 'boss@example.org')
         self.other.orcid = ORCID
         self.other.save()
@@ -159,12 +159,9 @@ class ConnectTests(TestCase):
                      f'/admin/members/member/{self.other.pk}/change/']:
             self.assertIn(text, message.body)
 
-        # Nobody can take it back, by connecting or by typing.
+        # Nobody can take it back.
         self.client.force_login(self.other.user)
         self.assertContains(self.connect(), 'already connected')
-        response = self.client.post(
-            self.url, {'save': 'details', 'orcid': ORCID})
-        self.assertTrue(response.context['details_form'].errors)
         self.other.refresh_from_db()
         self.member.refresh_from_db()
         self.assertEqual((self.other.orcid, self.member.orcid), ('', ORCID))
@@ -177,27 +174,41 @@ class ConnectTests(TestCase):
         self.other.refresh_from_db()
         self.assertEqual(self.other.github_username, '')
 
-    def test_verified_ids_are_kept_until_disconnected(self):
-        self.connect()
-        self.client.post(self.url, {
-            'save': 'details', 'orcid': OTHER_ORCID, 'country': 'Japan'})
-        self.member.refresh_from_db()
-        self.assertEqual((self.member.orcid, self.member.country),
-                         (ORCID, 'Japan'))
-        self.member.details_edited_at = None
-        self.member.save()
-        plan = build_plan('first_name,last_name,email,orcid\n'
+    def import_orcid(self):
+        return build_plan('first_name,last_name,email,orcid\n'
                           f'Fern,Frond,fern@example.org,{OTHER_ORCID}\n')
+
+    def test_disconnect_removes_the_id(self):
+        self.connect()
+        plan = self.import_orcid()
         self.assertEqual((len(plan.kept), plan.changed), (1, []))
 
         response = self.client.post('/settings/disconnect/orcid/', follow=True)
-        self.assertContains(response, 'Not verified')
+        self.assertContains(response, 'has been removed')
+        self.assertNotContains(response, ORCID)
         self.member.refresh_from_db()
-        self.assertEqual(self.member.orcid, ORCID)
-        self.assertFalse(self.member.orcid_is_verified)
-        self.client.post(self.url, {'save': 'details', 'orcid': OTHER_ORCID})
-        self.member.refresh_from_db()
-        self.assertEqual(self.member.orcid, OTHER_ORCID)
+        self.assertEqual((self.member.orcid, self.member.verified_orcid), ('', ''))
+        # An import does not put one back.
+        self.assertEqual(self.import_orcid().changed, [])
+        self.assertContains(self.connect(), 'is now verified')
+
+    def test_unverified_ids_can_be_connected_or_removed(self):
+        """They come from imports, staff, or before typing them was removed."""
+        for action in ['connect', 'remove']:
+            with self.subTest(action):
+                self.client.post('/settings/disconnect/orcid/')
+                Member.objects.filter(pk=self.member.pk).update(orcid=OTHER_ORCID)
+                page = self.client.get(self.url)
+                self.assertContains(page, 'Not verified')
+                self.assertContains(page, 'Connect ORCID')
+                self.assertContains(page, 'Remove ORCID iD')
+                if action == 'connect':
+                    self.connect()
+                else:
+                    self.client.post('/settings/disconnect/orcid/')
+                self.member.refresh_from_db()
+                self.assertEqual(
+                    self.member.orcid, ORCID if action == 'connect' else '')
 
     def test_changes_by_staff_end_the_verification(self):
         self.connect()
@@ -213,16 +224,14 @@ class ConnectTests(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Member.objects.filter(pk=self.other.pk).update(verified_orcid=ORCID)
 
-    def test_hidden_without_keys(self):
+    def test_no_button_without_keys(self):
         with patch.dict('os.environ', {'ORCID_CLIENT_SECRET': ''}):
             response = self.client.get(self.url)
             self.assertNotContains(response, 'Connect ORCID')
+            self.assertContains(response, "ORCID can't be connected")
             self.assertContains(response, 'Connect GitHub')
             self.assertEqual(
                 self.client.post('/settings/connect/orcid/').status_code, 404)
-        with patch.dict('os.environ', dict.fromkeys(KEYS, '')):
-            self.assertNotContains(
-                self.client.get(self.url), 'Connected accounts')
         self.assertEqual(
             self.client.post('/settings/connect/gitlab/').status_code, 404)
 
