@@ -55,6 +55,28 @@ class ApplicationTests(CurationTestCase):
         self.member.refresh_from_db()
         self.assertEqual(self.member.orcid, ROSE)
 
+    def test_staff_see_whether_the_orcid_is_verified(self):
+        keys = {'ORCID_CLIENT_ID': 'a', 'ORCID_CLIENT_SECRET': 'b'}
+        self.assertNotContains(self.client.get(URL), 'before you apply')
+        with patch.dict('os.environ', keys):
+            self.assertContains(self.client.get(URL), 'before you apply')
+        self.send()
+        self.client.force_login(self.reviewer)
+        self.assertContains(self.client.get(STAFF_URL), 'Not verified')
+        Member.objects.filter(pk=self.member.pk).update(verified_orcid=ROSE)
+        page = self.client.get(STAFF_URL)
+        self.assertContains(page, '>Verified<')
+        self.assertNotContains(page, 'Not verified')
+
+    def test_a_verified_orcid_cannot_be_replaced(self):
+        Member.objects.filter(pk=self.member.pk).update(
+            orcid=ROSE, verified_orcid=ROSE)
+        self.assertContains(self.client.get(URL), 'disconnect it')
+        self.send(orcid=ZOE)
+        self.assertEqual(CuratorApplication.objects.get().orcid, ROSE)
+        self.member.refresh_from_db()
+        self.assertTrue(self.member.orcid_is_verified)
+
     def test_reviewers_get_an_email_without_personal_details(self):
         self.send()
         message, = mail.outbox

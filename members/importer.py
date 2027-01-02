@@ -132,7 +132,9 @@ def build_plan(text):
             old = getattr(member, column)
             # An empty cell never erases what is already recorded.
             if value and value != old:
-                if member.details_edited_at and column in MEMBER_COLUMNS:
+                if (column == 'orcid' and member.orcid_is_verified) or (
+                    member.details_edited_at and column in MEMBER_COLUMNS
+                ):
                     plan.kept.append(
                         f'{member}: {column} stays {old or "(empty)"}, not {value}'
                     )

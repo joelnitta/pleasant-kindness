@@ -219,6 +219,10 @@ class CuratorApplication(models.Model):
         return f'{self.member}: {self.taxa_names}'
 
     @property
+    def orcid_is_verified(self):
+        return bool(self.orcid) and self.orcid == self.member.verified_orcid
+
+    @property
     def taxa_names(self):
         return ', '.join(name for _, _, name in self.taxa)
 
